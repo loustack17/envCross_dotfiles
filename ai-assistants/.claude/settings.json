@@ -26,7 +26,20 @@
     "reflect": "user-invocable-only",
     "screenshot": "user-invocable-only",
     "transcribe": "user-invocable-only",
-    "worktrees": "user-invocable-only"
+    "worktrees": "user-invocable-only",
+    "docx": "name-only",
+    "pptx": "name-only",
+    "xlsx": "name-only",
+    "docs": "name-only",
+    "google-workspace": "name-only",
+    "learn": "name-only",
+    "anthropic-skills:pdf": "name-only",
+    "anthropic-skills:deep-research": "name-only",
+    "skill-creator": "name-only",
+    "artifact-emulator": "name-only",
+    "dataviz": "name-only",
+    "morning": "user-invocable-only",
+    "import-memory": "user-invocable-only"
   },
   "hooks": {
     "PostToolUse": [
