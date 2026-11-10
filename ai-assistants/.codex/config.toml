@@ -2,6 +2,7 @@ model = "gpt-6.1-sol"
 model_provider = "openai"
 model_reasoning_effort = "medium"
 service_tier = "default"
+personality = "none"
 
 [features]
 multi_agent = true
