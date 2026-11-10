@@ -1,5 +1,4 @@
-personality = "pragmatic"
-model = "gpt-6-sol"
+model = "gpt-6.1-sol"
 model_provider = "openai"
 model_reasoning_effort = "medium"
 service_tier = "default"
@@ -37,6 +36,11 @@ enabled_tools = [
 
 [mcp_servers.code-review-graph.tools.detect_changes_tool]
 approval_mode = "approve"
+
+[mcp_servers.freehire]
+url = "https://freehire.me/api/v1/mcp/account"
+enabled = true
+required = false
 
 [mcp_servers.mem0]
 url = "https://mcp.mem0.ai/mcp"

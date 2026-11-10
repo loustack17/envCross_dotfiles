@@ -10,6 +10,8 @@ The shared source excludes machine-specific project trust records, desktop appli
 
 Keep the default model in `config.toml`. Switch models with the native `/model` picker or `codex --model MODEL`; no model profile files are needed.
 
+Model policy: the main session uses the current Sol model (`gpt-6.1-sol`); `reviewer` uses the strongest listed model (`gpt-6-astra`) because it only judges evidence and Astra shows less coding misrepresentation and unwanted persistence; other agents use the latest Luna at `high` or above. Check `~/.codex/models_cache.json` before updating.
+
 Shared skills use the official `~/.agents/skills` user location; Codex manages its bundled `~/.codex/skills/.system` locally.
 
 Edit native agent definitions directly in `agents/`; shared coordination and instructions live in `../SKILLS/omo-slim/` and `../AGENTS.md`. MCP uses the native `[mcp_servers]` configuration. Linux can invoke the official executable from Fish without the former secret/provider shell wrapper.
