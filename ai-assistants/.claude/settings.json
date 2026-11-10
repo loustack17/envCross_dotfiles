@@ -1,9 +1,33 @@
 {
+  "env": {
+    "ENABLE_STOP_REVIEW": "0"
+  },
   "attribution": {
     "commit": "",
     "pr": ""
   },
-  "model": "opus",
+  "model": "sonnet",
+  "skillOverrides": {
+    "aspnet-core": "user-invocable-only",
+    "caveman": "user-invocable-only",
+    "caveman-compress": "user-invocable-only",
+    "caveman-review": "user-invocable-only",
+    "cli-creator": "user-invocable-only",
+    "cloudflare-deploy": "user-invocable-only",
+    "codemap": "user-invocable-only",
+    "define-goal": "user-invocable-only",
+    "gh-fix-ci": "user-invocable-only",
+    "jev-browser-use": "user-invocable-only",
+    "moli-cdp-server": "user-invocable-only",
+    "moli-webfetch": "user-invocable-only",
+    "moli-websearch": "user-invocable-only",
+    "pdf": "user-invocable-only",
+    "playwright": "user-invocable-only",
+    "reflect": "user-invocable-only",
+    "screenshot": "user-invocable-only",
+    "transcribe": "user-invocable-only",
+    "worktrees": "user-invocable-only"
+  },
   "hooks": {
     "PostToolUse": [
       {
@@ -43,30 +67,22 @@
   },
   "enabledPlugins": {
     "repo-tools@skills-dir": true,
-    "claude-md-management@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
-    "code-simplifier@claude-plugins-official": true,
-    "codex@openai-codex": true,
-    "commit-commands@claude-plugins-official": true,
     "csharp-lsp@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true,
     "playwright@claude-plugins-official": true,
-    "pr-review-toolkit@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
-  },
-  "extraKnownMarketplaces": {
-    "openai-codex": {
-      "source": {
-        "source": "github",
-        "repo": "openai/codex-plugin-cc"
-      }
-    }
+    "typescript-lsp@claude-plugins-official": true,
+    "legal@synced": false,
+    "productivity@synced": false,
+    "engineering@synced": false,
+    "pdf-viewer@synced": false,
+    "code-modernization@synced": false,
+    "desktop-commander@synced": false
   },
   "outputStyle": "Concise",
+  "advisorModel": "opus",
   "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
   "theme": "dark-daltonized"

@@ -14,6 +14,7 @@ Keep orchestration in the main conversation. Use the host's native agent tools a
 | Codebase exploration | explorer | explorer |
 | Official documentation and external research | librarian | researcher |
 | Architecture, difficult debugging, independent review | oracle | reviewer |
+| Change inventory, tests, and lint checks | verifier | main conversation |
 | Bounded implementation and fixes | fixer | worker |
 | UI, UX, accessibility, visual implementation | designer | designer |
 

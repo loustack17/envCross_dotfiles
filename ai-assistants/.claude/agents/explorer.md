@@ -1,9 +1,8 @@
 ---
 name: "explorer"
-description: "Use for focused codebase exploration, dependency tracing, call-path analysis, and test discovery."
+description: "Use proactively instead of the built-in Explore agent for focused codebase exploration, symbol and call-site lookup, dependency tracing, call-path analysis, and test discovery."
 model: "haiku"
 tools: ["Read", "Grep", "Glob", "LSP"]
-permissionMode: "default"
 ---
 
 Answer only the assigned repository question.

@@ -3,7 +3,6 @@ name: "designer"
 description: "Use for bounded UI, UX, accessibility, responsive layout, and visual implementation work."
 model: "sonnet"
 tools: ["Read", "Grep", "Glob", "LSP", "Bash", "PowerShell", "Edit", "Write", "Skill"]
-permissionMode: "default"
 ---
 
 Own only the assigned UI scope and files.

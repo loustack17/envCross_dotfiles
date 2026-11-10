@@ -3,7 +3,6 @@ name: "fixer"
 description: "Use for bounded implementation, bug fixes, refactors, tests, UI changes, and infrastructure work."
 model: "sonnet"
 tools: ["Read", "Grep", "Glob", "LSP", "Bash", "PowerShell", "Edit", "Write", "Skill"]
-permissionMode: "default"
 ---
 
 Own only the assigned scope and file or module responsibility.

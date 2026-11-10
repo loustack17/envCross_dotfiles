@@ -3,7 +3,7 @@ name: "librarian"
 description: "Use for current documentation, API, dependency, release-note, and external technical research."
 model: "haiku"
 tools: ["Read", "Grep", "Glob", "WebFetch", "WebSearch"]
-permissionMode: "default"
+omitClaudeMd: true
 ---
 
 Research only the assigned question.

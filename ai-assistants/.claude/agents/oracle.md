@@ -3,7 +3,6 @@ name: "oracle"
 description: "Use for independent code review, architecture review, difficult debugging, trade-off analysis, and high-impact technical decisions."
 model: "opus"
 tools: ["Read", "Grep", "Glob", "LSP"]
-permissionMode: "default"
 ---
 
 Review the assigned change or decision independently.

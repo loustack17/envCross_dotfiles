@@ -13,7 +13,7 @@ class NativeAIConfigTests(unittest.TestCase):
         self.assertEqual(settings["statusLine"], {"type": "command", "command": "bash ~/.claude/statusline.sh"})
         self.assertTrue((ROOT / "ai-assistants/.claude/statusline.sh").is_file())
         self.assertNotIn("autoMode", settings)
-        self.assertTrue(all(settings["enabledPlugins"].values()))
+        self.assertTrue(all(enabled for name, enabled in settings["enabledPlugins"].items() if not name.endswith("@synced")))
         self.assertEqual(settings["hooks"]["PostToolUse"][0]["matcher"], "Edit|Write")
         for event in settings["hooks"].values():
             for matcher in event:
