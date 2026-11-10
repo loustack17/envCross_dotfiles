@@ -10,7 +10,6 @@ def main [
     --finalize-nushell-history # Remove migrated repository history after commit
     --skip: any = []        # Skip specific tools (comma-separated or list)
     --only: any = []        # Only process specific tools
-    --help (-h)             # Show this help
 ] {
     let current_file = ($env.CURRENT_FILE? | default "")
     let repo_root = if ($current_file | str length) > 0 { $current_file | path dirname } else { pwd }
