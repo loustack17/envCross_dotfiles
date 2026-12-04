@@ -452,3 +452,6 @@ function y {
 if (Get-Command uv -ErrorAction SilentlyContinue) { (& uv generate-shell-completion powershell) | Out-String | Invoke-Expression }
 if (Get-Module -ListAvailable -Name Terminal-Icons) { Import-Module -Name Terminal-Icons }
 if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (&starship init powershell) }
+
+# Docker Engine in WSL (Alpine)
+function docker { wsl.exe -d Alpine dockerw @args }
