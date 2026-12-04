@@ -47,7 +47,7 @@ nu install.nu
 
 # Advanced usage examples
 nu install.nu --dry-run
-nu install.nu --skip yasb
+nu install.nu --skip zen
 nu install.nu --only "neovim,lazygit"
 ```
 
@@ -153,7 +153,7 @@ Linux configuration sources live primarily under the `Linux-config/` directory.
 </details>
 
 ### Windows
-Windows Terminal, WezTerm, PowerShell, Nushell, Neovim, Zed, Yazi, MPV, Lazygit, sqlit, Yasb, Komorebi, Whkd, and the Zen browser theme are supported; AI tools and `bws` are covered above.
+Windows Terminal, WezTerm, PowerShell, Nushell, Neovim, Zed, Yazi, MPV, Lazygit, sqlit, and the Zen browser theme are supported; AI tools and `bws` are covered above.
 
 <details>
 <summary><b>View Windows Configuration Paths</b></summary>
@@ -170,12 +170,6 @@ Windows Terminal, WezTerm, PowerShell, Nushell, Neovim, Zed, Yazi, MPV, Lazygit,
 | **codex** | `%ProgramData%\OpenAI\Codex\config.toml` |
 | **lazygit** | `%LOCALAPPDATA%\lazygit` |
 | **sqlit (`sql`)** | `%USERPROFILE%\.config\sqlit` |
-| **yasb** | `%USERPROFILE%\.config\yasb\config.yaml` |
-| **yasb** | `%USERPROFILE%\.config\yasb\styles.css` |
-| **komorebi** | `%USERPROFILE%\komorebi.json` |
-| **komorebi** | `%USERPROFILE%\komorebi.bar.json` |
-| **komorebi** | `%USERPROFILE%\applications.json` |
-| **whkd** | `%USERPROFILE%\.config\whkdrc` |
 | **zed** | `%APPDATA%\Zed` |
 | **zen** | `%APPDATA%\zen\<default profile>\chrome` |
 

@@ -1,0 +1,43 @@
+prefix_rule(
+    pattern = ["git", ["commit", "push", "merge", "rebase", "cherry-pick", "clean"]],
+    decision = "prompt",
+    justification = "Git history, remote, and cleanup changes need explicit approval.",
+    match = ["git push origin main", "git commit -m fix"],
+    not_match = ["git status", "git log --oneline"],
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "prompt",
+    justification = "A hard reset discards uncommitted work.",
+)
+
+prefix_rule(
+    pattern = ["git", "branch", ["-d", "-D", "--delete"]],
+    decision = "prompt",
+    justification = "Branch deletion needs explicit approval.",
+)
+
+prefix_rule(
+    pattern = ["git", "worktree", ["remove", "prune"]],
+    decision = "prompt",
+    justification = "Worktree removal can discard uncommitted work.",
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", ["create", "merge"]],
+    decision = "prompt",
+    justification = "Pull request changes need explicit approval.",
+)
+
+prefix_rule(
+    pattern = [["terraform", "tofu"], ["apply", "destroy"]],
+    decision = "prompt",
+    justification = "Infrastructure changes need explicit approval.",
+)
+
+prefix_rule(
+    pattern = ["kubectl", ["apply", "delete"]],
+    decision = "prompt",
+    justification = "Cluster changes need explicit approval.",
+)

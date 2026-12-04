@@ -13,8 +13,8 @@ managing Git worktrees as isolated coding lanes. Its value is giving the Orchest
 This is an **orchestrator-only** workflow. Other specialists can be assigned
 tasks inside a worktree lane, but the Orchestrator owns lane planning,
 branch/path selection, file ownership, delegation, diff validation,
-integration, and cleanup. Route through OMO-Slim using `fixer` and `designer`
-in Claude Code, or `worker` and `designer` in Codex.
+integration, and cleanup. Route through OMO-Slim using `fixer` in Claude Code
+or `worker` in Codex.
 
 All worktrees reside under the default path:
 
@@ -70,7 +70,7 @@ following guards:
 
 ### 2. Authorization
 
-Create isolated worktrees and branches when needed for an authorized task. Ask only when scope or authorization is unresolved. Preserve unrelated work. Require explicit authorization for commits, pushes, merges, rebases, cherry-picks, branch deletion, pruning, destructive commands, and removal of dirty worktrees. Existing explicit authorization remains valid.
+Create isolated worktrees and branches when needed for an authorized task. Claude Code permissions and Codex rules require approval for commits, pushes, merges, rebases, branch deletion, and worktree removal.
 
 ### 3. Ignore File Setup
 
@@ -92,7 +92,7 @@ Before creating lanes, add or update managed marker blocks only.
 ### Phase 1: Planning & Setup
 1. Identify the task scope and determine a short `<slug>` for the worktree.
 2. Formulate a branch name. Default to `omos/<slug>` unless project/user conventions dictate otherwise.
-3. Validate repository safety. Ask the user for confirmation to initialize the lane.
+3. Validate repository safety with the pre-flight checklist.
 4. Ensure the managed ignore blocks are present.
 5. Run:
    ```bash

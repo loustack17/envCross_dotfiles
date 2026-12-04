@@ -1,5 +1,5 @@
 # Windows dotfiles installer via Scoop
-# Tools: Windows Terminal, Nushell, Neovim, Yazi, Lazygit, Yasb, Komorebi, Whkd
+# Tools: Windows Terminal, Nushell, Neovim, Yazi, Lazygit
 
 def main [
     --dry-run (-n)          # Show what would be done without making changes
@@ -524,9 +524,6 @@ def main [
             {name: "mpv",               pkg: "mpv",               cmd: "mpv"}
             {name: "yt-dlp",            pkg: "yt-dlp",            cmd: "yt-dlp"}
             {name: "Lazygit",           pkg: "lazygit",           cmd: "lazygit"}
-            {name: "Yasb",              pkg: "yasb",              cmd: "yasb"}
-            {name: "Komorebi",          pkg: "komorebi",          cmd: "komorebi"}
-            {name: "Whkd",              pkg: "whkd",              cmd: "whkd"}
             {name: "bws",               pkg: "bitwarden-secrets-manager-cli", cmd: "bws"}
             {name: "uv",                pkg: "uv",                cmd: "uv"}
         ]
@@ -773,34 +770,6 @@ def main [
         }])
     }
 
-    let yasb_config_dir = ($user_config_home | path join "yasb")
-    if (should_install "yasb" $skip_list $only_list) {
-        let yasb_src = ($windows_root | path join "yasb")
-        let yasb_files = [
-            {src: ($yasb_src | path join "config.yaml"), dest: ($yasb_config_dir | path join "config.yaml"), is_file: true, name: "Yasb config.yaml"}
-            {src: ($yasb_src | path join "styles.css"),  dest: ($yasb_config_dir | path join "styles.css"),  is_file: true, name: "Yasb styles.css"}
-        ]
-        $targets ++= (existing_targets $yasb_files)
-    }
-
-    if (should_install "komorebi" $skip_list $only_list) {
-        let komorebi_src = ($windows_root | path join "komorebi")
-        let komorebi_files = [
-            {src: ($komorebi_src | path join "komorebi.json"),     dest: ($home | path join "komorebi.json"),     is_file: true, name: "Komorebi config"}
-            {src: ($komorebi_src | path join "komorebi.bar.json"), dest: ($home | path join "komorebi.bar.json"), is_file: true, name: "Komorebi bar config"}
-            {src: ($komorebi_src | path join "applications.json"), dest: ($home | path join "applications.json"), is_file: true, name: "Komorebi applications"}
-        ]
-        $targets ++= (existing_targets $komorebi_files)
-    }
-
-    let link_whkd = ("whkd" not-in $skip_list) and ((should_install "komorebi" $skip_list $only_list) or (should_install "whkd" $skip_list $only_list))
-    if $link_whkd {
-        let whkd_files = [
-            {src: ($windows_root | path join "whkd" | path join "whkdrc"), dest: ($user_config_home | path join "whkdrc"), is_file: true, name: "WHKD config"}
-        ]
-        $targets ++= (existing_targets $whkd_files)
-    }
-
     # AI tools
     let ai_root      = ($repo_root | path join "ai-assistants")
     let claude_root  = ($ai_root   | path join ".claude")
@@ -869,6 +838,7 @@ def main [
             {src: $shared_agents,       dest: ($codex_home | path join "AGENTS.md"),            is_file: true,  name: "Codex AGENTS.md"}
             {src: $codex_hooks,         dest: ($codex_home | path join "hooks.json"),             is_file: true,  name: "Codex hooks"}
             {src: $codex_agents,        dest: ($codex_home | path join "agents"),                is_file: false, name: "Codex agents"}
+            {src: ($ai_root | path join ".codex" "rules" "envcross.rules"), dest: ($codex_home | path join "rules" "envcross.rules"), is_file: true, name: "Codex rules"}
             {src: $shared_skills,       dest: ($agents_home | path join "skills"),               is_file: false, name: "Codex global skills"}
         ]
         $targets ++= (existing_targets $codex_files)
@@ -930,11 +900,6 @@ def main [
     if ($active_claude_skill_targets | is-not-empty) {
         if not (ensure_real_dir $claude_skills_dest ".claude skills" $dry_run) {
             error make {msg: "Failed to ensure .claude skills directory"}
-        }
-    }
-    if (should_install "yasb" $skip_list $only_list) {
-        if not (ensure_real_dir $yasb_config_dir "Yasb config dir" $dry_run) {
-            error make {msg: "Failed to ensure Yasb config directory"}
         }
     }
 

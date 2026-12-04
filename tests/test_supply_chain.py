@@ -11,11 +11,17 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MCP_ENV = ROOT / "scripts" / "secrets" / "mcp-env.sh"
 GIT = shutil.which("git")
-BASH = shutil.which("bash")
-if BASH is None and GIT:
-    candidate = pathlib.Path(GIT).resolve().parents[1] / "bin" / "bash.exe"
-    if candidate.is_file():
-        BASH = str(candidate)
+
+
+def git_bash():
+    if not GIT:
+        return None
+    exec_path = subprocess.run([GIT, "--exec-path"], capture_output=True, text=True).stdout.strip()
+    candidate = pathlib.Path(exec_path).parents[2] / "bin" / "bash.exe"
+    return str(candidate) if candidate.is_file() else None
+
+
+BASH = git_bash() if os.name == "nt" else shutil.which("bash")
 
 
 def bash_path(path):

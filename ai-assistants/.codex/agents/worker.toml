@@ -1,5 +1,5 @@
 name = "worker"
-description = "Use for bounded implementation, bug fixes, refactors, tests, UI changes, and infrastructure work."
+description = "Use for bounded implementation in assigned files: features, bug fixes, refactors, tests, UI, and infrastructure changes."
 model = "gpt-6-luna"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"

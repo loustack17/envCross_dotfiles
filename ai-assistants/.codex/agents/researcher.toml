@@ -1,5 +1,5 @@
 name = "researcher"
-description = "Use for current documentation, API, dependency, release-note, and external technical research."
+description = "Use proactively before relying on external libraries, APIs, CLI flags, versions, or release behavior. Researches current official documentation and primary sources."
 model = "gpt-6-luna"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"

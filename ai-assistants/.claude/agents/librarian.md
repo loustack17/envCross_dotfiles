@@ -1,6 +1,6 @@
 ---
 name: "librarian"
-description: "Use for current documentation, API, dependency, release-note, and external technical research."
+description: "Use proactively before relying on external libraries, APIs, CLI flags, versions, or release behavior. Researches current official documentation and primary sources."
 model: "haiku"
 tools: ["Read", "Grep", "Glob", "WebFetch", "WebSearch"]
 omitClaudeMd: true

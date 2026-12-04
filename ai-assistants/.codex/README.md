@@ -16,6 +16,8 @@ Model policy: the main session uses the current Sol model (`gpt-6.1-sol`); `revi
 
 Shared skills use the official `~/.agents/skills` user location; Codex manages its bundled `~/.codex/skills/.system` locally.
 
+`rules/envcross.rules` links to `~/.codex/rules/envcross.rules` and prompts before git history and branch changes, pull requests, Terraform/OpenTofu apply and destroy, and kubectl apply and delete; `default.rules` stays Codex-managed. Mem0 tools prompt through `default_tools_approval_mode`.
+
 Edit native agent definitions directly in `agents/`; shared coordination and instructions live in `../SKILLS/omo-slim/` and `../AGENTS.md`. MCP uses the native `[mcp_servers]` configuration. Linux can invoke the official executable from Fish without the former secret/provider shell wrapper.
 
 Apply links once with `nu install.nu --no-install --only codex` on Windows, or the existing repository Linux installer. System paths may require administrator privileges; Linux commits user links first, then applies the system link separately with `sudo` and a GNU numbered backup. A user-link failure leaves the system config unchanged. If the final system operation fails, user links remain committed; restore the numbered system backup before retrying. The installer links a host user config only when its source already exists; it does not invent an empty file or a dangling link. Before migrating an existing regular user config, back it up and preserve its complete contents in the host source. Later shared configuration edits need no reapplication. Run the official executable directly; its installation and updates use the official distribution.

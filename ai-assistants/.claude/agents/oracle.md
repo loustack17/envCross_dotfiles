@@ -1,6 +1,6 @@
 ---
 name: "oracle"
-description: "Use for independent code review, architecture review, difficult debugging, trade-off analysis, and high-impact technical decisions."
+description: "Use proactively for independent review before accepting material changes, and for architecture decisions, difficult debugging, and high-impact trade-offs."
 model: "opus"
 tools: ["Read", "Grep", "Glob", "LSP"]
 ---

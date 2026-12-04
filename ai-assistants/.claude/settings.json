@@ -4,7 +4,51 @@
   },
   "attribution": {
     "commit": "",
-    "pr": ""
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "Bash(git merge*)",
+      "Bash(git rebase*)",
+      "Bash(git cherry-pick*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git branch -d*)",
+      "Bash(git branch -D*)",
+      "Bash(git worktree remove*)",
+      "Bash(git worktree prune*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr merge*)",
+      "PowerShell(git commit*)",
+      "PowerShell(git push*)",
+      "PowerShell(git merge*)",
+      "PowerShell(git rebase*)",
+      "PowerShell(git cherry-pick*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean*)",
+      "PowerShell(git branch -d*)",
+      "PowerShell(git branch -D*)",
+      "PowerShell(git worktree remove*)",
+      "PowerShell(git worktree prune*)",
+      "PowerShell(gh pr create*)",
+      "PowerShell(gh pr merge*)",
+      "Bash(terraform apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(tofu apply*)",
+      "Bash(tofu destroy*)",
+      "Bash(kubectl apply*)",
+      "Bash(kubectl delete*)",
+      "PowerShell(terraform apply*)",
+      "PowerShell(terraform destroy*)",
+      "PowerShell(tofu apply*)",
+      "PowerShell(tofu destroy*)",
+      "PowerShell(kubectl apply*)",
+      "PowerShell(kubectl delete*)",
+      "mcp__claude_ai_Mem0__*"
+    ]
   },
   "model": "sonnet",
   "skillOverrides": {
@@ -42,6 +86,19 @@
     "import-memory": "user-invocable-only"
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Read(**/*.pdf)",
+            "command": "python3 ~/.claude/skills/claude-tools/hooks/pdf-guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",

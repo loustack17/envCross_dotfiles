@@ -6,7 +6,7 @@ Claude stores project trust and its own session/configuration state in the local
 
 Claude Code selects its supported native tools for the host. Graph hooks use official exec form: `code-review-graph` plus `args`, without a shell script. The installed executable must be available on PATH.
 
-`../SKILLS/claude-tools/` contains the official personal-plugin layout: `.claude-plugin/plugin.json` and `.mcp.json`. The existing `~/.claude/skills` link exposes it as `repo-tools@skills-dir`; Claude loads it without marketplace registration. Start a new session or use `/reload-plugins` after editing MCP definitions. Code Review Graph uses its installed executable; Mem0 uses its maintained hosted endpoint and requires local authentication. freehire uses its account endpoint (`/api/v1/mcp/account`) with browser OAuth; authenticate once per host with `claude mcp login plugin:repo-tools:freehire`. Its public no-account endpoint is `/api/v1/mcp`.
+`../SKILLS/claude-tools/` contains the official personal-plugin layout: `.claude-plugin/plugin.json` and `.mcp.json`. The existing `~/.claude/skills` link exposes it as `repo-tools@skills-dir`; Claude loads it without marketplace registration. Start a new session or use `/reload-plugins` after editing MCP definitions. Code Review Graph uses its installed executable. Mem0 comes from the claude.ai connector, so repo-tools does not define it. freehire uses its account endpoint (`/api/v1/mcp/account`) with browser OAuth; authenticate once per host with `claude mcp login plugin:repo-tools:freehire`. Its public no-account endpoint is `/api/v1/mcp`.
 
 Native subagents are edited in `agents/`. Shared instructions and coordination live in `../AGENTS.md` and `../SKILLS/omo-slim/`. Claude Markdown and Codex TOML definitions have different official formats; there is no custom generator to combine them.
 
@@ -23,9 +23,9 @@ Platform differences come from the native executable and installed tools, rather
 | Plugin dependencies | Installed for this host | Must be installed for the Linux host |
 | Authentication | Local Claude and MCP credentials | Separate local Claude and MCP credentials |
 
-On Windows, code-review-graph, Mem0 and freehire connect through the repo-tools plugin (verified 2026-11-04). Linux runtime has not been tested; a shared settings file alone does not prove its executables, language servers, browsers, or credentials are available.
+On Windows, code-review-graph and freehire connect through the repo-tools plugin. Linux runtime has not been tested; a shared settings file alone does not prove its executables, language servers, browsers, or credentials are available.
 
-`enabledPlugins` lists only enabled plugins; unused plugins are uninstalled rather than kept disabled. Plugins synced from claude.ai and claude.ai connectors are account-managed; synced plugins outside development and design work are turned off for Claude Code only with `claude plugin disable <name>@synced`, which records `false` here. `ENABLE_STOP_REVIEW=0` skips security-guidance's per-turn Opus diff review, which duplicates verifier and oracle.
+`enabledPlugins` lists only enabled plugins; unused plugins are uninstalled rather than kept disabled. Plugins synced from claude.ai and claude.ai connectors are account-managed; synced plugins outside development and design work are turned off for Claude Code only with `claude plugin disable <name>@synced`, which records `false` here. `permissions.ask` enforces approval for git history and branch changes, pull requests, Terraform/OpenTofu apply and destroy, kubectl apply and delete, and Mem0. `ENABLE_STOP_REVIEW=0` skips security-guidance's per-turn Opus diff review, which duplicates oracle. `PreToolUse` runs `SKILLS/claude-tools/hooks/pdf-guard.py`, which redirects PDF reads to a markitdown conversion in the system temp directory and allows a native read once that conversion exists.
 
 Apply links once with `nu install.nu --no-install --only claude-code` on Windows, or the repository's existing Linux installer. Later settings edits require no installer or copy step. Authentication, caches, and session state stay outside this repository.
 

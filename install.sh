@@ -826,6 +826,7 @@ link_ai_shared_files() {
             fi
             create_file_link "$REPO_ROOT/ai-assistants/.codex/hooks.json" "$HOME/.codex/hooks.json" "codex-hooks" || return 1
             create_path_link "$REPO_ROOT/ai-assistants/.codex/agents" "$HOME/.codex/agents" "codex-agents" || return 1
+            create_file_link "$REPO_ROOT/ai-assistants/.codex/rules/envcross.rules" "$HOME/.codex/rules/envcross.rules" "codex-rules-file" || return 1
             create_path_link "$shared_skills" "$HOME/.agents/skills" "codex-global-skills" || return 1
             ;;
         grok)

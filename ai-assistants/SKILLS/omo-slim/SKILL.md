@@ -1,6 +1,6 @@
 ---
 name: omo-slim
-description: Coordinate bounded coding work with specialized agents in Claude Code or Codex. Use for explicit OMO requests or material tasks that benefit from independent exploration, research, implementation, design, or review.
+description: Coordinate bounded coding work with specialized agents in Claude Code or Codex. Use for explicit OMO requests or material tasks that benefit from independent exploration, research, implementation, or review.
 ---
 
 # OMO Slim
@@ -11,12 +11,10 @@ Keep orchestration in the main conversation. Use the host's native agent tools a
 
 | Responsibility | Claude Code | Codex |
 |---|---|---|
-| Codebase exploration | explorer | explorer |
+| Codebase exploration | Explore | explorer |
 | Official documentation and external research | librarian | researcher |
 | Architecture, difficult debugging, independent review | oracle | reviewer |
-| Change inventory, tests, and lint checks | verifier | main conversation |
-| Bounded implementation and fixes | fixer | worker |
-| UI, UX, accessibility, visual implementation | designer | designer |
+| Bounded implementation, fixes, and UI | fixer | worker |
 
 ## Workflow
 

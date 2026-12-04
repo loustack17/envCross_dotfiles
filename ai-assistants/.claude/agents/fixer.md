@@ -1,6 +1,6 @@
 ---
 name: "fixer"
-description: "Use for bounded implementation, bug fixes, refactors, tests, UI changes, and infrastructure work."
+description: "Use for bounded implementation in assigned files: features, bug fixes, refactors, tests, UI, and infrastructure changes."
 model: "sonnet"
 tools: ["Read", "Grep", "Glob", "LSP", "Bash", "PowerShell", "Edit", "Write", "Skill"]
 ---

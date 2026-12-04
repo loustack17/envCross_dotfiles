@@ -15,12 +15,16 @@ class NativeAIConfigTests(unittest.TestCase):
         self.assertNotIn("autoMode", settings)
         self.assertTrue(all(enabled for name, enabled in settings["enabledPlugins"].items() if not name.endswith("@synced")))
         self.assertEqual(settings["hooks"]["PostToolUse"][0]["matcher"], "Edit|Write")
+        pdf_guard = "python3 ~/.claude/skills/claude-tools/hooks/pdf-guard.py"
+        self.assertEqual(settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"], pdf_guard)
+        self.assertTrue((ROOT / "ai-assistants/SKILLS/claude-tools/hooks/pdf-guard.py").is_file())
         for event in settings["hooks"].values():
             for matcher in event:
                 for hook in matcher["hooks"]:
-                    self.assertEqual(hook["command"], "code-review-graph")
-                    self.assertIsInstance(hook["args"], list)
                     self.assertNotIn("shell", hook)
+                    if hook["command"] != pdf_guard:
+                        self.assertEqual(hook["command"], "code-review-graph")
+                        self.assertIsInstance(hook["args"], list)
 
     def test_codex_uses_one_shared_config_without_model_profiles(self):
         source = ROOT / "ai-assistants/.codex"
