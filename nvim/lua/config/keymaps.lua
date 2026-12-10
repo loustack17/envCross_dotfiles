@@ -38,14 +38,6 @@ map("i", "<A-Up>", "<Esc>:m .-2<CR>==gi", { desc = "Move line up" })
 map("i", "<A-j>", "<Esc>:m .+1<CR>==gi", { desc = "Move line down" })
 map("i", "<A-k>", "<Esc>:m .-2<CR>==gi", { desc = "Move line up" })
 
--- AI completion (<Tab> accepts it through blink-cmp, like VS Code)
-map("i", "<M-]>", function()
-  require("codeium.virtual_text").cycle_completions(1)
-end, { silent = true, desc = "Next AI completion" })
-map("i", "<M-[>", function()
-  require("codeium.virtual_text").cycle_completions(-1)
-end, { silent = true, desc = "Previous AI completion" })
-
 -- Tabs and workspaces
 map("n", "H", "<Cmd>tabprevious<CR>", { desc = "Previous workspace" })
 map("n", "L", "<Cmd>tabnext<CR>", { desc = "Next workspace" })

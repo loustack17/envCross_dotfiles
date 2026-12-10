@@ -3,7 +3,7 @@ return {
   tag = "v1.10.2",
   dependencies = {
     "L3MON4D3/LuaSnip",
-    "Exafunction/windsurf.nvim",
+    "zbirenbaum/copilot.lua",
   },
   opts = {
     keymap = {
@@ -18,9 +18,9 @@ return {
       ["<Tab>"] = {
         "select_and_accept",
         function()
-          local ok, ai = pcall(require, "codeium.virtual_text")
-          if ok and ai.get_current_completion_item() then
-            vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(ai.accept(), true, false, true), "n", false)
+          local ok, suggestion = pcall(require, "copilot.suggestion")
+          if ok and suggestion.is_visible() then
+            suggestion.accept()
             return true
           end
         end,
