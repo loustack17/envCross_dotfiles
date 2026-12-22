@@ -254,6 +254,60 @@ class InstallerRollbackTests(unittest.TestCase):
             self.assertIn("rollback_cleanup_failed", events)
             self.assertNotIn("rollback_removed", events)
 
+    def test_windows_omp_profile_is_linked_without_replacing_local_data(self):
+        if os.name != "nt":
+            self.skipTest("Windows-only installer")
+        nu = shutil.which("nu")
+        powershell = shutil.which("powershell.exe")
+        cmd = shutil.which("cmd.exe")
+        if not nu or not powershell or not cmd:
+            self.skipTest("Nushell, PowerShell, or cmd is unavailable")
+
+        for has_local_data in (False, True):
+            with self.subTest(has_local_data=has_local_data), tempfile.TemporaryDirectory(
+                prefix="dotfiles-omp-"
+            ) as temp:
+                root = Path(temp)
+                fixture = root / "repo"
+                home = root / "home"
+                (fixture / "ai-assistants" / ".omp").mkdir(parents=True)
+                (fixture / "ai-assistants" / "SKILLS" / "demo").mkdir(parents=True)
+                (fixture / "ai-assistants" / ".omp" / "managed.txt").write_text("managed\n", encoding="utf-8")
+                shutil.copy(ROOT / "install.nu", fixture / "install.nu")
+                home.mkdir()
+                if has_local_data:
+                    (home / ".omp").mkdir()
+                    (home / ".omp" / "agent.db").write_text("login\n", encoding="utf-8")
+                env = os.environ.copy()
+                env.update(
+                    {
+                        "USERPROFILE": str(home),
+                        "APPDATA": str(home / "AppData" / "Roaming"),
+                        "LOCALAPPDATA": str(home / "AppData" / "Local"),
+                        "ENVCROSS_STATE_ROOT": str(home / "envCross-state"),
+                        "HOME": str(home),
+                        "PATH": os.pathsep.join((str(Path(powershell).parent), str(Path(cmd).parent))),
+                    }
+                )
+                for _ in range(2):
+                    result = subprocess.run(
+                        [nu, "--no-config-file", str(fixture / "install.nu"), "--only", "omp", "--no-install", "--no-backup"],
+                        cwd=ROOT,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        timeout=60,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                if has_local_data:
+                    self.assertTrue((home / ".omp" / "agent.db").exists())
+                    self.assertFalse((home / ".omp" / "managed.txt").exists())
+                else:
+                    self.assertTrue((home / ".omp" / "managed.txt").exists())
+                    self.assertTrue((home / ".omp" / "shared-skills" / "demo").is_dir())
+                    self.assertIn("already linked", result.stdout)
+
     def test_windows_journal_failure_rolls_back_swapped_target(self):
         if os.name != "nt":
             self.skipTest("Windows-only installer")

@@ -18,3 +18,10 @@
 !/agent/skills/
 !/agent/extensions/
 !/agent/themes/
+
+!/lsp-runtime/
+/lsp-runtime/*
+!/lsp-runtime/node/
+/lsp-runtime/node/*
+!/lsp-runtime/node/package.json
+!/lsp-runtime/node/package-lock.json

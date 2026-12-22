@@ -116,6 +116,15 @@ bash:
     - { match: "sudo *", approval: prompt }
     - { match: "*Remove-Item*-Recurse*", approval: prompt }
     - { match: "*rmdir /s*", approval: prompt }
+    - { match: "*curl *| sh*", approval: prompt }
+    - { match: "*curl *| bash*", approval: prompt }
+    - { match: "*wget *| sh*", approval: prompt }
+    - { match: "*wget *| bash*", approval: prompt }
+    - { match: "chmod -R *", approval: prompt }
+    - { match: "chown -R *", approval: prompt }
+    - { match: "dd if=*", approval: prompt }
+    - { match: "mkfs*", approval: prompt }
+    - { match: "shutdown *", approval: prompt }
     - { match: "git status*", approval: allow }
     - { match: "git diff*", approval: allow }
     - { match: "git log*", approval: allow }
