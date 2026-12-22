@@ -1,0 +1,209 @@
+setupVersion: 3
+
+advisor:
+  enabled: false
+
+providers:
+  cacheWarming: "off"
+  webKeyless: false
+  fetch: local
+
+mcp:
+  allowedServers: [code-review-graph]
+
+archive:
+  enabled: false
+browser:
+  enabled: false
+commit:
+  enabled: false
+eval:
+  py: false
+  js: false
+find:
+  enabled: "off"
+todo:
+  enabled: false
+goal:
+  enabled: false
+task:
+  maxRecursionDepth: 1
+  structured: true
+  agentMcp:
+    scout: false
+    security-reviewer: false
+  # subagent-approval.ts needs subagents on the main thread to reach its UI.
+  workerThreads: 0
+  agentModelOverrides:
+    security-reviewer: "@slow"
+  isolation:
+    enabled: true
+    apply: false
+
+skills:
+  customDirectories: [ "~/.omp/shared-skills" ]
+  manualSkills:
+    - aspnet-core
+    - caveman
+    - caveman-compress
+    - caveman-review
+    - cli-creator
+    - cloudflare-deploy
+    - codemap
+    - define-goal
+    - gh-fix-ci
+    - import-memory
+    - jev-browser-use
+    - moli-cdp-server
+    - moli-webfetch
+    - moli-websearch
+    - morning
+    - pdf
+    - playwright
+    - reflect
+    - screenshot
+    - simplify
+    - transcribe
+    - worktrees
+
+extensionHandlers:
+  toolCallTimeoutMs: 600000
+
+tools:
+  approvalMode: write
+  approval:
+    task: allow
+
+bash:
+  allowCompoundCommands: true
+  patterns:
+    - { match: "git commit*", approval: prompt }
+    - { match: "git push*", approval: prompt }
+    - { match: "git merge*", approval: prompt }
+    - { match: "git rebase*", approval: prompt }
+    - { match: "git cherry-pick*", approval: prompt }
+    - { match: "git reset --hard*", approval: prompt }
+    - { match: "git clean*", approval: prompt }
+    - { match: "git branch -d*", approval: prompt }
+    - { match: "git branch -D*", approval: prompt }
+    - { match: "git worktree remove*", approval: prompt }
+    - { match: "git worktree prune*", approval: prompt }
+    - { match: "gh pr create*", approval: prompt }
+    - { match: "gh pr merge*", approval: prompt }
+    - { match: "terraform apply*", approval: prompt }
+    - { match: "terraform destroy*", approval: prompt }
+    - { match: "tofu apply*", approval: prompt }
+    - { match: "tofu destroy*", approval: prompt }
+    - { match: "kubectl apply*", approval: prompt }
+    - { match: "kubectl delete*", approval: prompt }
+    - { match: "git -C * commit*", approval: prompt }
+    - { match: "git -C * push*", approval: prompt }
+    - { match: "git -C * merge*", approval: prompt }
+    - { match: "git -C * rebase*", approval: prompt }
+    - { match: "git -C * cherry-pick*", approval: prompt }
+    - { match: "git -C * reset --hard*", approval: prompt }
+    - { match: "git -C * clean*", approval: prompt }
+    - { match: "git -C * branch -d*", approval: prompt }
+    - { match: "git -C * branch -D*", approval: prompt }
+    - { match: "git -C * worktree remove*", approval: prompt }
+    - { match: "git -C * worktree prune*", approval: prompt }
+    - { match: "git -c * commit*", approval: prompt }
+    - { match: "git -c * push*", approval: prompt }
+    # Subagents may never run commands that match a prompt rule; the main session asks.
+    - { match: "rm -*r*", approval: prompt }
+    - { match: "rm -*R*", approval: prompt }
+    - { match: "rm * -r*", approval: prompt }
+    - { match: "sudo *", approval: prompt }
+    - { match: "*Remove-Item*-Recurse*", approval: prompt }
+    - { match: "*rmdir /s*", approval: prompt }
+    - { match: "git status*", approval: allow }
+    - { match: "git diff*", approval: allow }
+    - { match: "git log*", approval: allow }
+    - { match: "git show*", approval: allow }
+    - { match: "git blame*", approval: allow }
+    - { match: "git rev-parse*", approval: allow }
+    - { match: "git ls-files*", approval: allow }
+    - { match: "git merge-base*", approval: allow }
+    - { match: "git branch", approval: allow }
+    - { match: "git branch --show-current", approval: allow }
+    - { match: "git branch -a*", approval: allow }
+    - { match: "git branch -v*", approval: allow }
+    - { match: "git worktree list*", approval: allow }
+    - { match: "gh pr view*", approval: allow }
+    - { match: "gh pr diff*", approval: allow }
+    - { match: "gh pr list*", approval: allow }
+    - { match: "gh pr checks*", approval: allow }
+    - { match: "gh run view*", approval: allow }
+    - { match: "gh run list*", approval: allow }
+    - { match: "ls", approval: allow }
+    - { match: "ls *", approval: allow }
+    - { match: "pwd", approval: allow }
+    - { match: "wc *", approval: allow }
+    - { match: "head *", approval: allow }
+    - { match: "tail *", approval: allow }
+    - { match: "which *", approval: allow }
+    - { match: "code-review-graph status*", approval: allow }
+    - { match: "code-review-graph detect-changes*", approval: allow }
+    - { match: "npm test*", approval: allow }
+    - { match: "npm run test*", approval: allow }
+    - { match: "npm run lint*", approval: allow }
+    - { match: "npm run build*", approval: allow }
+    - { match: "npm run typecheck*", approval: allow }
+    - { match: "pnpm test*", approval: allow }
+    - { match: "pnpm run test*", approval: allow }
+    - { match: "pnpm run lint*", approval: allow }
+    - { match: "pnpm run build*", approval: allow }
+    - { match: "pnpm run typecheck*", approval: allow }
+    - { match: "bun test*", approval: allow }
+    - { match: "npx tsc --noEmit*", approval: allow }
+    - { match: "go test*", approval: allow }
+    - { match: "go vet*", approval: allow }
+    - { match: "go build*", approval: allow }
+    - { match: "dotnet test*", approval: allow }
+    - { match: "dotnet build*", approval: allow }
+    - { match: "pytest*", approval: allow }
+    - { match: "python -m pytest*", approval: allow }
+    - { match: "ruff check*", approval: allow }
+    - { match: "cargo test*", approval: allow }
+    - { match: "cargo check*", approval: allow }
+
+theme:
+  dark: amethyst
+
+startup:
+  quiet: true
+
+tui:
+  screen: inline
+  motion: reduced
+  codeFrame: true
+
+composer:
+  shape: rule
+  predictions: false
+
+statusLine:
+  preset: custom
+  separator: none
+  transparent: true
+  contextLine: "off"
+  compactThinkingLevel: false
+  showHookStatus: false
+  leftSegments: [ model, mode ]
+  rightSegments: [ usage ]
+  segmentOptions:
+    model:
+      showThinkingLevel: true
+    usage:
+      showResetCredits: false
+
+display:
+  toolActivity: concise
+  usage:
+    enabled: false
+
+hideThinkingBlock: true
+modelRoles:
+  default: openai-codex/gpt-6.2-sol:medium
+  smol: openai-codex/gpt-6-luna:high
+  slow: openai-codex/gpt-6.2-sol:high

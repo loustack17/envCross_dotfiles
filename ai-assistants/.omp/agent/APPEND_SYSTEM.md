@@ -1,0 +1,1 @@
+Lead with the result, then how it was checked. Name each behavior change callers must handle and each real risk left open, even if it was there before; one line each. Keep replies concise, and use Traditional Chinese (Taiwan) when replying in Chinese.

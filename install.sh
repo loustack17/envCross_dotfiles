@@ -990,6 +990,28 @@ step_symlink_configs() {
 
     commit_transaction
 
+    if should_process "omp"; then
+        local omp_root="$REPO_ROOT/ai-assistants/.omp"
+        local omp_home="$HOME/.omp"
+        local omp_skills="$omp_root/shared-skills"
+        local shared_skills="$REPO_ROOT/ai-assistants/SKILLS"
+        if path_exists "$omp_home" && ! link_resolves_to "$omp_home" "$omp_root"; then
+            log_warn "OMP: keeping existing $omp_home; migrate its local data before linking."
+        elif [[ ! -d "$omp_root" || ! -d "$shared_skills" ]]; then
+            log_error "OMP: missing profile or shared skills source"
+            return 1
+        elif path_exists "$omp_skills" && ! link_resolves_to "$omp_skills" "$shared_skills"; then
+            log_error "OMP: keeping existing $omp_skills; expected a link to $shared_skills"
+            return 1
+        elif [[ "$DRY_RUN" == "true" ]]; then
+            log_dry "Would link: omp -> $omp_home and shared skills -> $omp_skills"
+        else
+            path_exists "$omp_skills" || ln -sT -- "$shared_skills" "$omp_skills" || return 1
+            path_exists "$omp_home" || ln -sT -- "$omp_root" "$omp_home" || return 1
+            log_info "OMP: profile and shared skills linked -> $omp_home"
+        fi
+    fi
+
     if should_process "codex"; then
         local codex_system_source="$REPO_ROOT/ai-assistants/.codex/config.toml"
         if [[ -f "$codex_system_source" ]]; then
