@@ -592,6 +592,22 @@ def main [
             }
         }
 
+        if ("pi" in $only_list) {
+            let pi_installer = ($repo_root | path join "scripts" "windows" "install-pi.ps1")
+            if $dry_run {
+                log_dry "Would install Pi CLI 1.12.0 using npm with a D drive prefix"
+            } else {
+                mut pi_args = ["-NoProfile" "-File" $pi_installer]
+                if $force_install { $pi_args ++= ["-Force"] }
+                let result = (^(powershell_host) ...$pi_args | complete)
+                print $result.stdout
+                if $result.exit_code != 0 {
+                    print $result.stderr
+                    error make "Pi CLI installation failed"
+                }
+            }
+        }
+
         if (should_install "neovim" $skip_list $only_list) {
             if not (install_tool "Tree-sitter CLI" "tree-sitter" "tree-sitter" $dry_run $force_install) {
                 error make "Failed to install Tree-sitter CLI"
@@ -911,6 +927,43 @@ def main [
             {src: ($ai_root | path join ".grok" | path join "config.toml"), dest: ($grok_home | path join "config.toml"), is_file: true, name: "Grok config.toml"}
         ]
         $targets ++= (existing_targets $grok_files)
+    }
+
+    if (should_install "pi" $skip_list $only_list) and ((check_cmd "pi") or ("pi" in $only_list)) {
+        let pi_root = ($ai_root | path join ".pi")
+        let pi_agent = ($pi_root | path join "agent")
+        let pi_home = ($home | path join ".pi" "agent")
+        let pi_agents = ($pi_agent | path join "agents")
+        let pi_targets = [
+            {src: ($pi_agent | path join "AGENTS.md"), dest: ($pi_home | path join "AGENTS.md"), is_file: true, name: "Pi instructions"}
+            {src: ($pi_agent | path join "settings.json"), dest: ($pi_home | path join "settings.json"), is_file: true, name: "Pi CLI settings"}
+            {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
+            {src: ($pi_agent | path join "extensions" "environments-subagent.ts"), dest: ($pi_home | path join "extensions" "environments-subagent.ts"), is_file: true, name: "Pi CLI subagent extension"}
+        ]
+        $targets ++= (existing_targets $pi_targets)
+        for item in [
+            {src: $pi_agents, dest: ($pi_home | path join "agents"), is_file: false, name: "Pi CLI agents"}
+            {src: $pi_agents, dest: ($agents_home | path join "subagents"), is_file: false, name: "Pi Desktop subagents"}
+        ] {
+            if (path_has_entries $item.dest) and ((read_link_target $item.dest) != $item.src) {
+                log_warn $"Keeping existing ($item.dest); merge its agents into ($item.src) before linking"
+            } else {
+                $targets ++= (existing_targets [$item])
+            }
+        }
+        for server in ["code-review-graph" "freehire"] {
+            let src = ($pi_root | path join "servers" $"($server).json")
+            let dest = ($agents_home | path join "servers" $"($server).json")
+            if ($dest | path exists) and ((read_link_target $dest) != $src) {
+                log_warn $"Keeping existing MCP definition ($dest); compare it with ($src) before linking"
+            } else {
+                $targets ++= (existing_targets [{src: $src, dest: $dest, is_file: true, name: $"Pi Desktop MCP ($server)"}])
+            }
+        }
+        let pi_shared_skills = ($agents_home | path join "skills")
+        if not ($pi_shared_skills | path exists) {
+            $targets ++= (existing_targets [{src: $shared_skills, dest: $pi_shared_skills, is_file: false, name: "Pi shared skills"}])
+        }
     }
 
     if (should_install "omp" $skip_list $only_list) {

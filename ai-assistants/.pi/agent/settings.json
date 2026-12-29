@@ -1,0 +1,14 @@
+{
+  "defaultThinkingLevel": "medium",
+  "defaultTools": [
+    "read",
+    "bash",
+    "edit",
+    "write",
+    "grep",
+    "find",
+    "ls"
+  ],
+  "quietStartup": true,
+  "enableAnalytics": false
+}

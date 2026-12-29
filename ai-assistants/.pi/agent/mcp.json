@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "code-review-graph": {
+      "command": "code-review-graph",
+      "args": [
+        "serve"
+      ],
+      "env": {
+        "PYTHONUTF8": "1"
+      },
+      "description": "Repository graph for targeted architecture, call paths and code review.",
+      "exposure": "deferred"
+    },
+    "freehire": {
+      "url": "https://freehire.me/api/v1/mcp",
+      "description": "Job discovery for explicit career-search tasks.",
+      "exposure": "deferred"
+    }
+  }
+}
