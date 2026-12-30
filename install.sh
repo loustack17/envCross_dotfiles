@@ -1012,6 +1012,7 @@ step_symlink_configs() {
         create_file_link "$pi_agent/extensions/guard-subagents.ts" "$pi_home/extensions/guard-subagents.ts" "pi-subagent-approvals" || return 1
         create_file_link "$pi_agent/extensions/security-review.ts" "$pi_home/extensions/security-review.ts" "pi-security-review" || return 1
         create_file_link "$pi_agent/extensions/shared-memory.ts" "$pi_home/extensions/shared-memory.ts" "pi-shared-memory" || return 1
+        create_file_link "$pi_agent/extensions/safe-program-lookup.ts" "$pi_home/extensions/safe-program-lookup.ts" "pi-safe-program-lookup" || return 1
         create_file_link "$pi_agent/extensions/subagent/child-guard.ts" "$pi_home/extensions/subagent/child-guard.ts" "pi-subagent-guard" || return 1
         create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
         create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1

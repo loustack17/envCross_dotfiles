@@ -7,8 +7,8 @@ import { join } from "node:path";
 // Same checks as Claude Code's security-guidance plugin: its local pattern warnings on edits,
 // and a model review of every new commit, here with the model of the current session.
 const plugin = "security-guidance@claude-plugins-official";
-const createsCommit = /\bgit\b[^;&|\n]*\b(?:commit|cherry-pick|rebase|am|revert)\b/;
-const commitOutput = /^\[[^\]\n]*\b[0-9a-f]{7,40}\]/m;
+const createsCommit = /\bgit(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(commit|cherry-pick|rebase|am|revert)\b/;
+const guard = join(homedir(), ".pi", "agent", "npm", "node_modules", "pi-guard", "src", "index.ts");
 const maxCommits = 10;
 const maxDiff = 300_000;
 const unreviewed = ["*.lock", "*-lock.json", "*-lock.yaml", ".env*", "*.pem", "*.key", "auth.json"].map(path => `:(exclude,glob,icase)**/${path}`);
@@ -56,9 +56,10 @@ async function reviewCommit(cwd: string, sha: string, model: string | undefined)
   if (!show.stdout) return "";
   if (show.stdout.length > maxDiff) throw new Error(`its diff is longer than ${maxDiff} characters`);
 
-  // argv[1] is this Pi's own entry script. The review gets no shell, write tools or project extensions.
+  // argv[1] is this Pi's own entry script. The review gets no shell, write tools or project extensions,
+  // and pi-guard keeps it from secret files: without a UI, whatever would ask is blocked.
   const review = await run(process.execPath, [
-    process.argv[1], "-p", "--no-session", "--no-approve", "--no-extensions", "--no-skills", "--no-context-files",
+    process.argv[1], "-p", "--no-session", "--no-approve", "--no-extensions", "-e", guard, "--no-skills", "--no-context-files",
     "--tools", "read,grep,find,ls", "--thinking", "medium", ...(model ? ["--model", model] : []),
     "--system-prompt", reviewPrompt, `Review commit ${sha}.`,
   ], cwd, show.stdout, 300_000);
@@ -72,10 +73,10 @@ export default function (pi: ExtensionAPI) {
   const startedAt = new Map<string, number>();
   const reviewed = new Set<string>();
 
-  async function reviewNewCommits(ctx: ExtensionContext, since: number, sawCommit: boolean) {
+  async function reviewNewCommits(ctx: ExtensionContext, since: number, committed: boolean) {
     const log = await run("git", ["log", "--no-merges", "--format=%H", `--max-count=${maxCommits}`, `--since=${Math.floor(since / 1000)}`, "HEAD"], ctx.cwd, "", 10_000);
     const shas = log.code === 0 ? log.stdout.split("\n").filter(sha => sha && !reviewed.has(sha)) : [];
-    if (shas.length === 0) return sawCommit && !log.stdout ? "A commit was made outside this session's repository, so it was not reviewed. Ask code-reviewer to review its security." : "";
+    if (shas.length === 0) return committed && !log.stdout ? "No new commit was found in this session's repository, so a commit made elsewhere was not reviewed. Ask code-reviewer to review its security." : "";
     shas.forEach(sha => reviewed.add(sha));
     ctx.ui.notify(`Security review of ${shas.length} new commit(s) started.`, "info");
     const model = ctx.model && `${ctx.model.provider}/${ctx.model.id}`;
@@ -100,11 +101,10 @@ export default function (pi: ExtensionAPI) {
   pi.on("tool_result", async (event, ctx) => {
     const since = startedAt.get(event.toolCallId) ?? Date.now();
     startedAt.delete(event.toolCallId);
-    const command = event.toolName === "bash" ? String(event.input.command) : "";
-    if (event.toolName === "subagent" || createsCommit.test(command)) {
-      const output = event.content.map(part => part.type === "text" ? part.text : "").join("\n");
+    const gitCommand = event.toolName === "bash" ? createsCommit.exec(String(event.input.command)) : null;
+    if (event.toolName === "subagent" || gitCommand) {
       // Work goes on during the review. The agent hears back only when there is something to act on.
-      void reviewNewCommits(ctx, since, command !== "" && commitOutput.test(output)).then(report => {
+      void reviewNewCommits(ctx, since, gitCommand?.[1] === "commit" && !event.isError).then(report => {
         if (!report) return;
         return pi.sendMessage({
           customType: "security-review",

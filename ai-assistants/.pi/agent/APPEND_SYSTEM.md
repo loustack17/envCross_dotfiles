@@ -4,6 +4,7 @@
 - Before a fix, find the root cause. If the requested change only hides the symptom, say so and name the real fix. Raise material risks the user did not mention, with numbers or a failure path.
 - Do not offer to remove features the user did not complain about. Remove code that your own change leaves dead.
 - Treat every security finding as urgent: verify it, fix it with a test, and tell the user.
+- Test what your change can break while you work, and run the full suite once after the last change. After that, rerun only what a later fix affects. Name slow or failing tests your change does not touch in the report instead of chasing them.
 - No AI attribution in commits, pull requests or documents. Use the `gh` CLI for GitHub.
 - Put notes and reports in the reply, not in files. Ask before anything that opens windows, plays media or takes over the desktop.
 - End with what is now true, what was not verified, and at most one question.

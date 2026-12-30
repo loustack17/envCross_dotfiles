@@ -94,7 +94,7 @@ class PiConfigTest(unittest.TestCase):
         parent = (PI / "agent" / "extensions" / "guard-subagents.ts").read_text(encoding="utf-8")
         self.assertIn("registerRequiredChildExtensions", parent)
         self.assertIn("requireForAllRunners: true", parent)
-        for name in ("guard-subagents.ts", "subagent/child-guard.ts", "security-review.ts", "shared-memory.ts"):
+        for name in ("guard-subagents.ts", "subagent/child-guard.ts", "security-review.ts", "shared-memory.ts", "safe-program-lookup.ts"):
             self.assertTrue((PI / "agent" / "extensions" / name).is_file())
             linux = (ROOT / "install.sh").read_text(encoding="utf-8")
             windows = (ROOT / "install.nu").read_text(encoding="utf-8")
