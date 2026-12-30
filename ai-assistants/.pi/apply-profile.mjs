@@ -28,6 +28,7 @@ function mergePackages(defaults, local) {
 
 function reconcile(template, profile, local) {
   const result = mergeDefaults(mergeDefaults(template, profile.settings), local);
+  result.skills = [...new Set([...template.skills ?? [], ...local.skills ?? []])];
   result.packages = mergePackages([...template.packages, ...profile.packages], local.packages ?? []);
   return result;
 }

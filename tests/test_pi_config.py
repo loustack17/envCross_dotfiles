@@ -101,9 +101,11 @@ class PiConfigTest(unittest.TestCase):
             self.assertIn(f"$pi_agent/extensions/{name}", linux)
             self.assertIn(" ".join(f'"{part}"' for part in ("extensions", *name.split("/"))), windows)
 
-    def test_pdf_collision_filter_is_scoped_to_synced_copy(self):
+    def test_skill_filters_are_scoped_to_synced_copies(self):
         settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))
-        self.assertEqual(settings["skills"], ["!skills/synced/**/pdf/SKILL.md"])
+        self.assertIn("!skills/synced/**/pdf/SKILL.md", settings["skills"])
+        for skill_filter in settings["skills"]:
+            self.assertRegex(skill_filter, r"^!skills/synced/\*\*/[a-z-]+/SKILL\.md$")
         self.assertTrue((PI.parent / "SKILLS" / "pdf" / "SKILL.md").is_file())
 
     def test_cli_overrides_translate_the_shared_agent_roster(self):

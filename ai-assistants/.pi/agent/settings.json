@@ -122,6 +122,15 @@
     }
   },
   "skills": [
-    "!skills/synced/**/pdf/SKILL.md"
+    "!skills/synced/**/pdf/SKILL.md",
+    "!skills/synced/**/android-widget-builder/SKILL.md",
+    "!skills/synced/**/built-in-browser/SKILL.md",
+    "!skills/synced/**/chrome-browser/SKILL.md",
+    "!skills/synced/**/computer-use/SKILL.md",
+    "!skills/synced/**/docs/SKILL.md",
+    "!skills/synced/**/google-workspace/SKILL.md",
+    "!skills/synced/**/import-memory/SKILL.md",
+    "!skills/synced/**/iphone-widget-builder/SKILL.md",
+    "!skills/synced/**/morning/SKILL.md"
   ]
 }
