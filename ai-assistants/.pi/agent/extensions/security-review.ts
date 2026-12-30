@@ -42,6 +42,8 @@ function guardReviewer(pi: ExtensionAPI) {
       const inside = relative(realpathSync.native(ctx.cwd), target);
       if (inside.startsWith("..") || isAbsolute(inside)) return { block: true, reason: "Only files of the reviewed repository can be read." };
       if (secretFile.test(basename(target))) return { block: true, reason: "Secret files cannot be read." };
+      // Pi expands "~", "@" and "file:" itself, so make it open the path that was checked.
+      input.path = target;
       if (event.toolName !== "grep" || statSync(target).isFile()) return;
       const extension = /^(?:\*\*\/)?\*\.([a-z0-9]+)$/i.exec(input.glob ?? "")?.[1];
       if (!extension || /^(env|pem|key|json)$/i.test(extension)) return { block: true, reason: "To search a folder, set glob to one source file type, such as *.ts." };
