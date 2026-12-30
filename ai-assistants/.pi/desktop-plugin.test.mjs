@@ -33,6 +33,10 @@ test("Desktop: one result chain removes secrets last; secrets and the plugin its
     assert.equal(await call("Grep", { pattern: "x", path: "src" }), undefined);
     assert.equal(await call("Write", { path: "src/new.ts", content: "" }), undefined);
     assert.equal((await call("Write", { path: "src/new.ts", content: "[secret removed]" })).block, true);
+    // A subagent without a write scope would get a shell that no check covers.
+    assert.equal((await call("Task", { agent: "fixer", task: "x" })).block, true);
+    assert.equal((await call("Task", undefined)).block, true);
+    assert.equal(await call("Task", { agent: "explorer", task: "x", scope: { write: [] } }), undefined);
     assert.equal(handlers.tool_result.length, 1);
     const result = await handlers.tool_result[0]({ toolName: "Bash", toolCallId: "1", input: { command: "x" }, isError: false, content: [{ type: "text", text: "{\"stdout\":\"fake-Value-123456\"}" }], details: { stdout: "fake-Value-123456" } }, ctx);
     assert.ok(result && !JSON.stringify(result).includes("fake-Value-123456"));

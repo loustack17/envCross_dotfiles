@@ -20,13 +20,15 @@ import watchPr from "./watch-pr.ts";
 //   - A handler that fails or takes over 30 seconds is ignored, so nothing here waits for the user.
 //   - Messages cannot be sent after a handler ends, so review findings travel with the next tool result,
 //     or with commit_review, a tool that waits for them.
-// Desktop does not run extensions inside its own subagents; its approval prompts still apply there.
+// Desktop does not run extensions inside its own subagents. A Task with a write scope gets no shell and no
+// plugin or MCP tools there, so every Task must have one. Worker sessions do run extensions.
 safeProgramLookup();
 
 const chainLimit = 20_000; // Leaves time for the redaction before Desktop gives up after 30 seconds.
 const ownFolder = openedPath("", dirname(fileURLToPath(import.meta.url)));
 const launcher = join(homedir(), ".pi", "agent", "bin", "pi-launcher.js");
 const cliNames: Record<string, string> = { Bash: "bash", Edit: "edit", Write: "write", Task: "subagent", Read: "read", Grep: "grep", Glob: "find", Ls: "ls" };
+const scopeRule = "Every Task needs `scope`: {\"write\": [paths it may change]}, or {\"write\": []} for a role that only reads. Subagents have no shell here, because the secret checks do not run inside them: run commands and tests yourself, or use a worker session (Session Orchestrator).";
 type Handler = (event: any, ctx: ExtensionContext) => any;
 
 export default function (pi: ExtensionAPI) {
@@ -96,13 +98,16 @@ export default function (pi: ExtensionAPI) {
     } catch { /* Block what cannot be checked. */ }
     return { block: true, reason: "These files are PI-Desktop's own safety checks. Ask the user to change them, or use the Pi CLI, which asks first." };
   });
+  pi.on("tool_call", (event: any) => {
+    if (event.toolName === "Task" && event.input?.scope === undefined) return { block: true, reason: scopeRule };
+  });
   pi.on("before_agent_start", (event: any) => {
     const state = existsSync(launcher)
       ? "Commits are reviewed automatically in this session. Findings appear in a tool result; do not start your own security review of a commit unless one says so. After your last commit, call commit_review once before you finish."
       : "";
     // The findings quote repository text, so they never go into the system prompt itself.
     const late = reports.length ? "A commit review has finished with findings. Call commit_review before anything else." : "";
-    return { systemPrompt: [event.systemPrompt, state, late].filter(Boolean).join("\n\n") };
+    return { systemPrompt: [event.systemPrompt, scopeRule, state, late].filter(Boolean).join("\n\n") };
   });
 }
 
