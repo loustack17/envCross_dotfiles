@@ -84,6 +84,9 @@ class PiConfigTest(unittest.TestCase):
         self.assertNotIn("matchers", guard)
         self.assertEqual(guard["rules"]["mcp"], "ask")
         self.assertNotIn("bash", guard["rules"])
+        for tool in ("edit", "write"):
+            # Pi settings, project overrides and the guard's own code all live under .pi.
+            self.assertEqual(list(guard["rules"][tool].items())[-1], ("**/.pi/**", "ask"))
         for server in profile["lsp"]["servers"]:
             self.assertEqual(server["cwd"], "{agentDir}")
 

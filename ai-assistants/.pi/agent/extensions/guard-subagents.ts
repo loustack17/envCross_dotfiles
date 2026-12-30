@@ -9,11 +9,11 @@ const agentDir = join(homedir(), ".pi", "agent");
 const childGuard = join(agentDir, "extensions", "subagent", "child-guard.ts");
 const subagentsPackage = join(agentDir, "npm", "node_modules", "pi-subagents", "package.json");
 const parentUi = Symbol.for("envcross.subagent-approval-ui");
-const launchTools = new Set(["subagent", "subagent_workflow", "subagent_resume"]);
+const harmlessTools = new Set(["subagent_agents", "subagent_status", "subagent_wait", "subagent_stop"]);
 
 export default function (pi: ExtensionAPI) {
   let registration: { dispose(): void } | undefined;
-  let failure: string | undefined;
+  let failure: string | undefined = "Subagents are disabled until pi-guard is added to them.";
 
   pi.on("session_start", async (_event, ctx: ExtensionContext) => {
     (globalThis as any)[parentUi] = ctx.hasUI ? ctx.ui : undefined;
@@ -32,7 +32,8 @@ export default function (pi: ExtensionAPI) {
       throw error;
     }
   });
-  pi.on("tool_call", event => failure && launchTools.has(event.toolName) ? { block: true, reason: failure } : undefined);
+  pi.on("tool_call", event => failure && event.toolName.startsWith("subagent") && !harmlessTools.has(event.toolName)
+    ? { block: true, reason: failure } : undefined);
   pi.on("session_shutdown", () => {
     registration?.dispose();
     delete (globalThis as any)[parentUi];
