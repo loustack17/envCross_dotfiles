@@ -31,8 +31,15 @@ class PiConfigTest(unittest.TestCase):
 
     def test_mcp_servers_match_without_credentials(self):
         cli = json.loads((PI / "agent" / "mcp.json").read_text(encoding="utf-8"))["mcpServers"]
-        self.assertEqual(set(cli), {"code-review-graph", "freehire"})
-        for name, config in cli.items():
+        shared = {"code-review-graph", "freehire"}
+        self.assertTrue(shared <= set(cli))
+        self.assertFalse(set(cli) - shared - {"radius"})
+        if "radius" in cli:
+            self.assertEqual(cli["radius"]["url"], "https://radius.pi.dev/mcp")
+            self.assertEqual(cli["radius"]["auth"], {"provider": "radius"})
+            self.assertNotIn("headers", cli["radius"])
+        for name in shared:
+            config = cli[name]
             app = json.loads((PI / "servers" / f"{name}.json").read_text(encoding="utf-8"))
             self.assertEqual(app["id"], name)
             for key in ("command", "args", "env", "url"):
@@ -61,7 +68,6 @@ class PiConfigTest(unittest.TestCase):
             "npm:modern-web-guidance@1.0.5",
             "npm:pi-sleep-agent@0.8.31",
             "npm:pi-subagents@0.91.0",
-            "npm:@earendil-works/pi-radius@0.1.19",
             "npm:@earendil-works/pi-voice@0.2.0",
         })
         self.assertIn("-builtin:mcp", settings["extensions"])
@@ -70,6 +76,11 @@ class PiConfigTest(unittest.TestCase):
         self.assertEqual(sources["npm:pi-subagents@0.91.0"]["prompts"], [])
         self.assertEqual(sources["npm:pi-subagents@0.91.0"]["skills"], [])
         self.assertFalse((PI / "agent" / "extensions" / "environments-subagent.ts").exists())
+
+    def test_pdf_collision_filter_is_scoped_to_synced_copy(self):
+        settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(settings["skills"], ["!skills/synced/**/pdf/SKILL.md"])
+        self.assertTrue((PI.parent / "SKILLS" / "pdf" / "SKILL.md").is_file())
 
     def test_cli_overrides_translate_the_shared_agent_roster(self):
         settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))

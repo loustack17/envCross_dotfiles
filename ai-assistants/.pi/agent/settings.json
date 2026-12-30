@@ -27,7 +27,6 @@
       "prompts": [],
       "skills": []
     },
-    "npm:@earendil-works/pi-radius@0.1.19",
     "npm:@earendil-works/pi-voice@0.2.0"
   ],
   "subagents": {
@@ -121,5 +120,8 @@
         "extensions": []
       }
     }
-  }
+  },
+  "skills": [
+    "!skills/synced/**/pdf/SKILL.md"
+  ]
 }
