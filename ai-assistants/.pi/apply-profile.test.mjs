@@ -8,7 +8,8 @@ const profile = { packages: ["npm:pi-antigravity@0.18.0", "npm:@patrick-lindeman
 test("preserves local packages, exact pins, resource filters, model and nested overrides", () => {
   const local = { packages: ["npm:pi-antigravity@0.17.0", { source: "npm:@patrick-lindemann/pi-usage", extensions: [] }, "npm:local-extra"], defaultModel: "local-model", subagents: { agentOverrides: { fixer: { thinking: "high" } } }, guard: { enabled: false } };
   const merged = reconcile(base, profile, local);
-  assert.deepEqual(merged.packages, [...base.packages, ...local.packages]);
+  const pinned = { source: "npm:@patrick-lindemann/pi-usage@0.5.3", extensions: [] };
+  assert.deepEqual(merged.packages, [...base.packages, local.packages[0], pinned, "npm:local-extra"]);
   assert.equal(merged.defaultModel, "local-model");
   assert.equal(merged.subagents.agentOverrides.fixer.thinking, "high");
   assert.deepEqual(merged.subagents.agentOverrides.fixer.tools, ["edit"]);

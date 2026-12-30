@@ -20,6 +20,8 @@ const secretName = /(secret|token|passw|pwd|passphrase|credential|private|api_?k
 const skippedFolders = new Set(["node_modules", ".git", ".venv", "venv", "dist", "build", "target", "bin", "obj", ".next", ".code-review-graph"]);
 const maxDepth = 5;
 const maxFolders = 3000;
+// Folders outside a project that hold sign-ins. The Outlook server's npm package has the same name as its sign-in folder.
+const privatePlace = /\.config[\\/]+(mcp|gh)\b|\.agents[\\/]+servers\b|(?<!@softeria[\\/]+)\bms-365-mcp-server\b|\.(ssh|aws|kube|gnupg)(?![\w.-])|\.git-credentials\b/i;
 const privateMcpConfig = join(homedir(), ".config", "mcp", "mcp.json");
 const minLength = 8;
 const removed = "[secret removed]";
@@ -32,7 +34,7 @@ export function isSecretFile(name: string): boolean {
 export function namedSecretFile(command: string): string | undefined {
   // Quotes and escapes inside a word do not change which file it names: .e"n"v, .e\nv.
   const plain = command.replace(/["'`^]/g, "").replace(/\\(?=[^\\/]*$|[a-z]*v\b)/gi, "");
-  if (/\.config[\\/]+mcp\b|\.agents[\\/]+servers\b|\bms-365-mcp-server[\\/]/i.test(plain)) return "with private MCP settings or sign-ins";
+  if (privatePlace.test(command) || privatePlace.test(plain)) return "in a private settings or sign-in folder";
   for (const text of [command, plain]) {
     for (const word of text.split(/[\s"'`=:;,|&<>()\\/{}@]+/)) {
       if (isSecretFile(word)) return word;
@@ -195,15 +197,16 @@ export function guardSecrets(pi: ExtensionAPI, askUser = true) {
         if (writesMarker && !fileContains(resolve(ctx.cwd, String(path)), removed)) {
           return { block: true, reason: `The new text contains "${removed}", which stands for a value hidden from you. Writing it would destroy the real value. Edit only the other lines.` };
         }
-        return;
       }
-      const { command } = event.input as { command?: unknown };
-      if (typeof command !== "string" || namesOnly.test(command)) return;
-      const file = namedSecretFile(command);
+      const { command, path } = event.input as { command?: unknown; path?: unknown };
+      const target = typeof command === "string" ? command : typeof path === "string" ? resolve(ctx.cwd, path.replace(/^~/, homedir())) : "";
+      if (namesOnly.test(target)) return;
+      // pi-guard has rules for secret files in the file tools, but none for these folders.
+      const file = typeof command === "string" ? namedSecretFile(command) : privatePlace.test(target) ? target : undefined;
       if (!file) return;
-      const reason = `This command names the secret file ${file}. Work from .env.example or ask the user; do not try another way to read it.`;
+      const reason = `This names the secret file ${file}. Work from .env.example or ask the user; do not try another way to read it.`;
       if (!askUser || !ctx.hasUI) return { block: true, reason };
-      const allowed = await ctx.ui.confirm("Command uses a secret file", `${file} in:\n${command}\n\nKnown secret values are still removed from the output.`);
+      const allowed = await ctx.ui.confirm("Use of a secret file", `${file} in:\n${target}\n\nKnown secret values are still removed from the output.`);
       return allowed ? undefined : { block: true, reason };
     } catch (error) {
       return { block: true, reason: `The secret file check failed: ${(error as Error).message}` };

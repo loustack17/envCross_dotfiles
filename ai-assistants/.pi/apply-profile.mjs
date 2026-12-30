@@ -20,9 +20,17 @@ function packageKey(entry) {
   return npm ? "npm:" + npm[1] : source;
 }
 
+const sourceOf = entry => typeof entry === "string" ? entry : entry.source;
+const isPinned = entry => sourceOf(entry) !== packageKey(entry);
+
+/** Local entries win, but one without a version takes the reviewed version: an unpinned package updates itself. */
 function mergePackages(defaults, local) {
-  const byName = new Map();
-  for (const entry of [...defaults, ...local]) byName.set(packageKey(entry), entry);
+  const byName = new Map(defaults.map(entry => [packageKey(entry), entry]));
+  for (const entry of local) {
+    const reviewed = byName.get(packageKey(entry));
+    const source = reviewed && !isPinned(entry) ? sourceOf(reviewed) : sourceOf(entry);
+    byName.set(packageKey(entry), typeof entry === "string" ? source : { ...entry, source });
+  }
   return [...byName.values()];
 }
 
@@ -53,6 +61,7 @@ function resolveAgentDir(lsp, agent) {
 
 export { reconcile, mergeLsp, resolveAgentDir };
 
+const keptBackups = 3;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const normalize = p => process.platform === "win32" ? path.normalize(p).toLowerCase() : path.normalize(p);
 function readObject(file) {
@@ -76,6 +85,11 @@ function plan(file, source, update) {
   const desired = update(local);
   return { file, stat, local, desired, changed: !stat || stat.isSymbolicLink() || !isDeepStrictEqual(local, desired) };
 }
+function removeOldBackups(dir, name) {
+  const isOurs = file => file.startsWith(name + ".") && /\.[0-9a-f-]{36}\.bak$/.test(file);
+  const newestFirst = fs.readdirSync(dir).filter(isOurs).map(file => path.join(dir, file)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  for (const old of newestFirst.slice(keptBackups)) fs.unlinkSync(old);
+}
 function apply(item) {
   if (!item.changed) return;
   const { file, stat, desired } = item;
@@ -90,6 +104,7 @@ function apply(item) {
       const backup = path.join(backupDir, path.basename(file) + "." + nonce + ".bak");
       fs.writeFileSync(backup, fs.readFileSync(file), { mode: 0o600, flag: "wx" });
       console.log("Backup: " + backup);
+      removeOldBackups(backupDir, path.basename(file));
     }
     // Rename replaces the entry, not the linked target. If it fails, the old entry stays.
     fs.renameSync(temp, file);
