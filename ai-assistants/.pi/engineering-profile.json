@@ -13,6 +13,7 @@
         "read": {
           "**/*.[eE][nN][vV]": "deny",
           "**/*.[pP][eE][mM]": "deny",
+          "**/*.[kK][eE][yY]": "ask",
           "**/.[eE][nN][vV].*": "ask",
           "**/[aA][uU][tT][hH].[jJ][sS][oO][nN]": "ask"
         },
@@ -20,6 +21,7 @@
           "*": "allow",
           "**/.[eE][nN][vV]*": "ask",
           "**/*.[pP][eE][mM]": "ask",
+          "**/*.[kK][eE][yY]": "ask",
           "**/[aA][uU][tT][hH].[jJ][sS][oO][nN]": "ask"
         },
         "edit": {

@@ -2,6 +2,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { rejectProjectRules } from "./subagent/child-guard.ts";
 
 // Load pi-guard in every subagent. Its questions appear in this session through the shared UI,
 // which subagent/child-guard.ts reads. Based on "Keep a guard in every child" in pi-subagents.
@@ -12,6 +13,7 @@ const parentUi = Symbol.for("envcross.subagent-approval-ui");
 const harmlessTools = new Set(["subagent_agents", "subagent_status", "subagent_wait", "subagent_stop"]);
 
 export default function (pi: ExtensionAPI) {
+  rejectProjectRules(pi);
   let registration: { dispose(): void } | undefined;
   let failure: string | undefined = "Subagents are disabled until pi-guard is added to them.";
 

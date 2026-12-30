@@ -1,14 +1,16 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 
 // Same checks as Claude Code's security-guidance plugin: its local pattern warnings on edits,
 // and a model review of every new commit, here with the model of the current session.
 const plugin = "security-guidance@claude-plugins-official";
-const createsCommit = /\bgit(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(commit|cherry-pick|rebase|am|revert)\b/;
-const guard = join(homedir(), ".pi", "agent", "npm", "node_modules", "pi-guard", "src", "index.ts");
+const gitCommit = /\bgit(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+commit\b/;
+const thisExtension = join(homedir(), ".pi", "agent", "extensions", "security-review.ts");
+const reviewerFlag = "PI_SECURITY_REVIEWER";
+const secretFile = /^(\.env.*|.*\.(env|pem|key)|auth\.json)$/i;
 const maxCommits = 10;
 const maxDiff = 300_000;
 const unreviewed = ["*.lock", "*-lock.json", "*-lock.yaml", ".env*", "*.pem", "*.key", "auth.json"].map(path => `:(exclude,glob,icase)**/${path}`);
@@ -27,6 +29,26 @@ function run(command: string, args: string[], cwd: string, input: string, timeou
     child.stdin.on("error", () => {});
     child.on("close", code => resolve({ code, stdout: stdout.trim(), stderr: stderr.trim() }));
     child.stdin.end(input);
+  });
+}
+
+/** Confines the review process. Fixed here because pi-guard also reads rules from the reviewed project. */
+function guardReviewer(pi: ExtensionAPI) {
+  pi.on("tool_call", (event, ctx) => {
+    const input = event.input as { path?: string; glob?: string };
+    try {
+      // The native form returns the real file name, not a Windows alias such as "key.pem." or a short name.
+      const target = realpathSync.native(resolve(ctx.cwd, input.path ?? "."));
+      const inside = relative(realpathSync.native(ctx.cwd), target);
+      if (inside.startsWith("..") || isAbsolute(inside)) return { block: true, reason: "Only files of the reviewed repository can be read." };
+      if (secretFile.test(basename(target))) return { block: true, reason: "Secret files cannot be read." };
+      if (event.toolName !== "grep" || statSync(target).isFile()) return;
+      const extension = /^(?:\*\*\/)?\*\.([a-z0-9]+)$/i.exec(input.glob ?? "")?.[1];
+      if (!extension || /^(env|pem|key|json)$/i.test(extension)) return { block: true, reason: "To search a folder, set glob to one source file type, such as *.ts." };
+      input.glob = `**/[!.]*.${extension}`;
+    } catch (error) {
+      return { block: true, reason: (error as Error).message };
+    }
   });
 }
 
@@ -57,18 +79,20 @@ async function reviewCommit(cwd: string, sha: string, model: string | undefined)
   if (show.stdout.length > maxDiff) throw new Error(`its diff is longer than ${maxDiff} characters`);
 
   // argv[1] is this Pi's own entry script. The review gets no shell, write tools or project extensions,
-  // and pi-guard keeps it from secret files: without a UI, whatever would ask is blocked.
+  // and guardReviewer keeps it inside the repository and away from secret files.
   const review = await run(process.execPath, [
-    process.argv[1], "-p", "--no-session", "--no-approve", "--no-extensions", "-e", guard, "--no-skills", "--no-context-files",
+    process.argv[1], "-p", "--no-session", "--no-approve", "--no-extensions", "-e", thisExtension, "--no-skills", "--no-context-files",
     "--tools", "read,grep,find,ls", "--thinking", "medium", ...(model ? ["--model", model] : []),
     "--system-prompt", reviewPrompt, `Review commit ${sha}.`,
-  ], cwd, show.stdout, 300_000);
+  ], cwd, show.stdout, 300_000, { ...process.env, [reviewerFlag]: "1" });
   const [, verdict, findings] = /^(CLEAN|FINDINGS)\b\s*([\s\S]*)$/m.exec(review.stdout) ?? [];
   if (review.code !== 0 || !verdict) throw new Error((review.stderr || review.stdout || `exit ${review.code}`).slice(-300));
   return verdict === "FINDINGS" ? findings || "The reviewer reported findings without details." : "";
 }
 
 export default function (pi: ExtensionAPI) {
+  if (process.env[reviewerFlag]) return guardReviewer(pi);
+
   const hook = findPatternHook();
   const startedAt = new Map<string, number>();
   const reviewed = new Set<string>();
@@ -101,10 +125,11 @@ export default function (pi: ExtensionAPI) {
   pi.on("tool_result", async (event, ctx) => {
     const since = startedAt.get(event.toolCallId) ?? Date.now();
     startedAt.delete(event.toolCallId);
-    const gitCommand = event.toolName === "bash" ? createsCommit.exec(String(event.input.command)) : null;
-    if (event.toolName === "subagent" || gitCommand) {
+    // Any command can create a commit, also through a script or alias, so look at the history itself.
+    if (event.toolName === "subagent" || event.toolName === "bash") {
+      const committed = event.toolName === "bash" && !event.isError && gitCommit.test(String(event.input.command));
       // Work goes on during the review. The agent hears back only when there is something to act on.
-      void reviewNewCommits(ctx, since, gitCommand?.[1] === "commit" && !event.isError).then(report => {
+      void reviewNewCommits(ctx, since, committed).then(report => {
         if (!report) return;
         return pi.sendMessage({
           customType: "security-review",
