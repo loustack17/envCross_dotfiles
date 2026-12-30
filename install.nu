@@ -935,10 +935,11 @@ def main [
         let pi_home = ($home | path join ".pi" "agent")
         let pi_agents = ($pi_agent | path join "agents")
         let pi_targets = [
-            {src: ($pi_agent | path join "AGENTS.md"), dest: ($pi_home | path join "AGENTS.md"), is_file: true, name: "Pi instructions"}
+            {src: $shared_agents, dest: ($pi_home | path join "AGENTS.md"), is_file: true, name: "Pi shared rules"}
+            {src: ($pi_agent | path join "APPEND_SYSTEM.md"), dest: ($pi_home | path join "APPEND_SYSTEM.md"), is_file: true, name: "Pi CLI delegation"}
             {src: ($pi_agent | path join "settings.json"), dest: ($pi_home | path join "settings.json"), is_file: true, name: "Pi CLI settings"}
             {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
-            {src: ($pi_agent | path join "extensions" "environments-subagent.ts"), dest: ($pi_home | path join "extensions" "environments-subagent.ts"), is_file: true, name: "Pi CLI subagent extension"}
+            {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
         ]
         $targets ++= (existing_targets $pi_targets)
         for item in [

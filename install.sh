@@ -1012,10 +1012,11 @@ step_symlink_configs() {
         local pi_home="$HOME/.pi/agent"
         local pi_shared_agents="$pi_agent/agents"
         local pi_dest pi_server pi_source
-        create_file_link "$pi_agent/AGENTS.md" "$pi_home/AGENTS.md" "pi-instructions" || return 1
+        create_file_link "$shared_agents" "$pi_home/AGENTS.md" "pi-shared-rules" || return 1
+        create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
         create_file_link "$pi_agent/settings.json" "$pi_home/settings.json" "pi-cli-settings" || return 1
         create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
-        create_file_link "$pi_agent/extensions/environments-subagent.ts" "$pi_home/extensions/environments-subagent.ts" "pi-cli-subagent-extension" || return 1
+        create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1
         for pi_dest in "$pi_home/agents" "$HOME/.agents/subagents"; do
             if path_exists "$pi_dest" && ! link_resolves_to "$pi_dest" "$pi_shared_agents" &&
                 { [[ ! -d "$pi_dest" ]] || directory_has_entries "$pi_dest"; }; then

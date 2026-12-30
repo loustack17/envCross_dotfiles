@@ -41,13 +41,70 @@ class PiConfigTest(unittest.TestCase):
             self.assertNotIn("headers", app)
             self.assertEqual(config["exposure"], "deferred")
 
-    def test_cli_delegate_disables_recursive_discovery(self):
-        source = (PI / "agent" / "extensions" / "environments-subagent.ts").read_text(encoding="utf-8")
-        for flag in ("--no-extensions", "--no-mcp", "--no-skills", "--no-session", "--tools"):
-            self.assertIn(flag, source)
-        self.assertIn("shell: false", source)
-        self.assertIn("ctx.ui.confirm", source)
-        self.assertIn("const maxParallel = 4", source)
+    def test_global_instructions_are_shared(self):
+        self.assertFalse((PI / "agent" / "AGENTS.md").exists())
+        self.assertTrue((PI.parent / "AGENTS.md").is_file())
+        windows = (ROOT / "install.nu").read_text(encoding="utf-8")
+        linux = (ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn('{src: $shared_agents, dest: ($pi_home | path join "AGENTS.md")', windows)
+        self.assertIn('create_file_link "$shared_agents" "$pi_home/AGENTS.md"', linux)
+
+    def test_packages_are_pinned_and_nonduplicated(self):
+        settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))
+        sources = {
+            entry if isinstance(entry, str) else entry["source"]: entry
+            for entry in settings["packages"]
+        }
+        self.assertEqual(len(sources), len(settings["packages"]))
+        self.assertEqual(set(sources), {
+            "npm:pi-mcp-adapter@7.0.1",
+            "npm:modern-web-guidance@1.0.5",
+            "npm:pi-sleep-agent@0.8.31",
+            "npm:pi-subagents@0.91.0",
+            "npm:@earendil-works/pi-radius@0.1.19",
+            "npm:@earendil-works/pi-voice@0.2.0",
+        })
+        self.assertIn("-builtin:mcp", settings["extensions"])
+        self.assertEqual(sources["npm:pi-sleep-agent@0.8.31"]["extensions"], [])
+        self.assertEqual(sources["npm:pi-sleep-agent@0.8.31"]["skills"], [])
+        self.assertEqual(sources["npm:pi-subagents@0.91.0"]["prompts"], [])
+        self.assertEqual(sources["npm:pi-subagents@0.91.0"]["skills"], [])
+        self.assertFalse((PI / "agent" / "extensions" / "environments-subagent.ts").exists())
+
+    def test_cli_overrides_translate_the_shared_agent_roster(self):
+        settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))
+        subagents = settings["subagents"]
+        self.assertTrue(subagents["disableBuiltins"])
+        self.assertTrue(subagents["defaultInheritGlobalContext"])
+        overrides = subagents["agentOverrides"]
+        tool_map = {
+            "Read": {"read"}, "Glob": {"find", "ls"}, "Grep": {"grep"},
+            "Bash": {"bash"}, "Edit": {"edit"}, "Write": {"write"}, "BrowserPreview": set(),
+        }
+        roles = list((PI / "agent" / "agents").glob("*.md"))
+        self.assertEqual(set(overrides), {path.stem for path in roles})
+        for path in roles:
+            front = path.read_text(encoding="utf-8").split("---", 2)[1]
+            desktop_tools = re.search(r"(?m)^tools: \[([^\]]+)\]$", front)[1]
+            expected = set().union(*(tool_map[tool.strip()] for tool in desktop_tools.split(",")))
+            override = overrides[path.stem]
+            self.assertEqual(set(override["tools"]), expected)
+            self.assertEqual(override["thinking"], re.search(r"(?m)^thinkingLevel: (\w+)$", front)[1])
+            self.assertTrue(override["inheritProjectContext"])
+            self.assertFalse(override["allowNestedSubagents"])
+            self.assertEqual(override["extensions"], [])
+            self.assertNotIn("model", override)
+        path = PI / "agent" / "extensions" / "subagent" / "config.json"
+        config = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(config["parallel"], {"maxTasks": 4, "concurrency": 4})
+        self.assertEqual(config["globalConcurrencyLimit"], 4)
+        self.assertEqual(config["maxSubagentDepth"], 1)
+        windows = (ROOT / "install.nu").read_text(encoding="utf-8")
+        linux = (ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn('path join "extensions" "subagent" "config.json"', windows)
+        self.assertIn('"$pi_agent/extensions/subagent/config.json"', linux)
+        self.assertNotIn("environments-subagent.ts", windows)
+        self.assertNotIn("environments-subagent.ts", linux)
 
 
 if __name__ == "__main__":
