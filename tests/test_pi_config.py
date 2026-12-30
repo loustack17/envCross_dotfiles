@@ -116,6 +116,9 @@ class PiConfigTest(unittest.TestCase):
         extensions = PI / "agent" / "extensions"
         self.assertIn("guardSecrets(asksInParent)", (extensions / "subagent" / "child-guard.ts").read_text(encoding="utf-8"))
         manifest = json.loads((extensions / "manifest.json").read_text(encoding="utf-8"))
+        # Desktop refuses to load a plugin without these.
+        self.assertIsInstance(manifest["schemaVersion"], int)
+        self.assertTrue(all(manifest[key] for key in ("id", "name", "version", "main")))
         self.assertEqual(manifest["permissions"], ["agent.extension"])
         for entry in (manifest["main"], *manifest["contributes"]["agentExtensions"]):
             self.assertTrue((extensions / entry).is_file())
