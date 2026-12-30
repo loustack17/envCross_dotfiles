@@ -26,7 +26,7 @@ safeProgramLookup();
 const chainLimit = 20_000; // Leaves time for the redaction before Desktop gives up after 30 seconds.
 const ownFolder = openedPath("", dirname(fileURLToPath(import.meta.url)));
 const launcher = join(homedir(), ".pi", "agent", "bin", "pi-launcher.js");
-const cliNames: Record<string, string> = { Bash: "bash", Edit: "edit", Write: "write", Task: "subagent" };
+const cliNames: Record<string, string> = { Bash: "bash", Edit: "edit", Write: "write", Task: "subagent", Read: "read", Grep: "grep", Glob: "find", Ls: "ls" };
 type Handler = (event: any, ctx: ExtensionContext) => any;
 
 export default function (pi: ExtensionAPI) {

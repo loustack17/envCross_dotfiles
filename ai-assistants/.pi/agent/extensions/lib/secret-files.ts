@@ -48,10 +48,15 @@ export function isInside(folder: string, path: string): boolean {
   return way === "" || !way.startsWith("..") && !isAbsolute(way);
 }
 
+function privateLocations(): string[] {
+  const appData = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming");
+  return [...privateNames.map(name => join(homedir(), name)), join(appData, "ms-365-mcp-server")];
+}
+
 /** The private folder a file tool would open, or search through when it starts above one. */
 export function privatePath(cwd: string, path: string, searches: boolean): string | undefined {
   const target = openedPath(cwd, path);
-  const startsAbove = searches && privateNames.some(name => isInside(target, join(homedir(), name)));
+  const startsAbove = searches && privateLocations().some(place => isInside(target, realPath(place)));
   return startsAbove || privatePlace.test(target) || privatePlace.test(path) ? target : undefined;
 }
 

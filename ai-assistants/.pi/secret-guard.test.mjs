@@ -63,6 +63,10 @@ test("weak passwords and ordinary words do not garble other files", async () => 
     assert.equal(await readTool("a.yml"), undefined);
     const search = path => handlers.tool_call({ toolName: "grep", input: { pattern: "x", path } }, { cwd: root, hasUI: false });
     assert.equal((await search("~")).block, true);
+    assert.equal((await search(process.env.APPDATA ?? "~/AppData/Roaming")).block, true);
+    const shell = command => handlers.tool_call({ toolName: "bash", input: { command } }, { cwd: root, hasUI: false });
+    for (const command of ["ls\ncat .env", "ls a\rcat .env", "git\nstatus .env"]) assert.equal((await shell(command)).block, true, command);
+    assert.equal(await shell("ls -la .env"), undefined);
     assert.equal(await search(undefined), undefined);
     assert.equal((await handlers.tool_call({ toolName: "x", input: { command: "ls a", path: "~/.ssh/config" } }, { cwd: root, hasUI: false })).block, true);
     const write = (toolName, input) => handlers.tool_call({ toolName, input }, { cwd: root, hasUI: false });

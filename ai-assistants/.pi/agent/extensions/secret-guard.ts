@@ -12,7 +12,7 @@ import { collectSecrets, redact, removed } from "./lib/secret-values.ts";
 // container, WSL or keeping secrets out of the project prevents that.
 
 // These commands only report names, so they may mention a secret file.
-const namesOnly = /^\s*(ls|test|\[|stat|git\s+(check-ignore|status|ls-files|rm\s+--cached))\s[^|&;<>`$()\n]*$/;
+const namesOnly = /^[ \t]*(ls|test|\[|stat|git[ \t]+(check-ignore|status|ls-files|rm[ \t]+--cached))[ \t][^|&;<>`$()\r\n]*$/;
 
 interface ToolInput { command?: unknown; path?: unknown; content?: string; edits?: { newText?: string }[] }
 

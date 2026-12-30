@@ -28,6 +28,9 @@ test("Desktop: one result chain removes secrets last; secrets and the plugin its
     const own = join(import.meta.dirname, "agent/extensions/secret-guard.ts");
     for (const path of [`@${own}`, pathToFileURL(own).href, own.replace(homedir(), "~")]) assert.equal((await call("Edit", { path, ops: [] })).block, true, path);
     assert.equal((await call("Edit", { ops: [{ path: own }] })).block, true);
+    assert.equal((await call("Grep", { pattern: "x", path: "~" })).block, true);
+    assert.equal((await call("Glob", { pattern: "*", path: "~" })).block, true);
+    assert.equal(await call("Grep", { pattern: "x", path: "src" }), undefined);
     assert.equal(await call("Write", { path: "src/new.ts", content: "" }), undefined);
     assert.equal((await call("Write", { path: "src/new.ts", content: "[secret removed]" })).block, true);
     assert.equal(handlers.tool_result.length, 1);
