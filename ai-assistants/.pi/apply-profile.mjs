@@ -43,10 +43,11 @@ function mergeLsp(defaults, local) {
   return result;
 }
 
-// pi-lsp has no placeholder for the agent directory, and it cannot start .cmd files on Windows.
+// pi-lsp has no placeholder for the agent directory. Servers start there because Windows looks for
+// an executable in the working directory first, so a repository could supply its own node.exe.
 function resolveAgentDir(lsp, agent) {
   const dir = agent.replaceAll("\\", "/");
-  return { ...lsp, servers: lsp.servers.map(s => ({ ...s, args: s.args.map(arg => arg.replace("{agentDir}", dir)) })) };
+  return { ...lsp, servers: lsp.servers.map(s => ({ ...s, cwd: s.cwd.replace("{agentDir}", dir), args: s.args.map(arg => arg.replace("{agentDir}", dir)) })) };
 }
 
 export { reconcile, mergeLsp, resolveAgentDir };

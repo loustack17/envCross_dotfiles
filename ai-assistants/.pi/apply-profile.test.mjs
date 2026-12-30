@@ -24,6 +24,8 @@ test("LSP keeps local overrides and avoids duplicate IDs", () => {
   assert.deepEqual(mergeLsp(defaults, local).servers, [local.servers[0], defaults.servers[1], local.servers[1]]);
 });
 test("LSP arguments point at the local agent directory with forward slashes", () => {
-  const lsp = { servers: [{ id: "py", args: ["{agentDir}/lsp-runtime/a.js", "--stdio"] }] };
-  assert.deepEqual(resolveAgentDir(lsp, "C:\\Users\\me\\.pi\\agent").servers[0].args, ["C:/Users/me/.pi/agent/lsp-runtime/a.js", "--stdio"]);
+  const lsp = { servers: [{ id: "py", cwd: "{agentDir}", args: ["{agentDir}/lsp-runtime/a.js", "--stdio"] }] };
+  const [server] = resolveAgentDir(lsp, "C:\\Users\\me\\.pi\\agent").servers;
+  assert.equal(server.cwd, "C:/Users/me/.pi/agent");
+  assert.deepEqual(server.args, ["C:/Users/me/.pi/agent/lsp-runtime/a.js", "--stdio"]);
 });

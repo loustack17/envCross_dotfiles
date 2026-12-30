@@ -77,13 +77,15 @@ class PiConfigTest(unittest.TestCase):
         self.assertEqual(sources["npm:pi-subagents@0.91.0"]["skills"], [])
         self.assertFalse((PI / "agent" / "extensions" / "environments-subagent.ts").exists())
 
-    def test_guard_matchers_keep_the_package_defaults(self):
-        # pi-guard replaces its default matchers with these; a missing one disables that tool's rules.
+    def test_guard_has_no_broad_allows(self):
         profile = json.loads((PI / "engineering-profile.json").read_text(encoding="utf-8"))
-        matchers = profile["settings"]["guard"]["matchers"]
-        self.assertEqual(matchers["bash"], {"param": "command", "type": "bash"})
-        for tool in ("read", "write", "edit", "grep", "find", "ls"):
-            self.assertEqual(matchers[tool], {"param": "path", "type": "glob"})
+        guard = profile["settings"]["guard"]
+        # Custom matchers replace pi-guard's own, and a gateway call without "tool" skips an mcp matcher.
+        self.assertNotIn("matchers", guard)
+        self.assertEqual(guard["rules"]["mcp"], "ask")
+        self.assertNotIn("bash", guard["rules"])
+        for server in profile["lsp"]["servers"]:
+            self.assertEqual(server["cwd"], "{agentDir}")
 
     def test_pdf_collision_filter_is_scoped_to_synced_copy(self):
         settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))
