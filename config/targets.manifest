@@ -38,7 +38,6 @@ core|linux|qt6ct|qt6ct|qt6ct|false|Linux-config/qt6ct|qt6ct
 ai|ai|claude-code|claude||false||$HOME/.claude
 ai|ai|codex|codex||false||$HOME/.codex
 ai|ai|grok|grok||false|ai-assistants/.grok/config.toml|$HOME/.grok/config.toml
-ai|linux|omp|omp||false||
 ai|ai|pi|pi||false||
 core|shared|tock|||false|tock|tock
 config|shared|gitconfig|||false|.gitconfig|$HOME/.gitconfig

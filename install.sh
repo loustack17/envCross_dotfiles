@@ -868,13 +868,6 @@ step_install_tools() {
         fi
     fi
 
-    if should_process "omp"; then
-        install_tool "OMP Go language server" "gopls" "gopls" "false" || return 1
-        install_tool "OMP Lua language server" "lua-language-server" "lua-language-server" "false" || return 1
-        install_tool "OMP Python language server" "pyright-langserver" "pyright" "false" || return 1
-        install_tool "OMP TypeScript language server" "typescript-language-server" "typescript-language-server" "false" || return 1
-    fi
-
     if should_process "moli"; then
         local moli_args=()
         [[ "$DRY_RUN" == "true" ]] && moli_args+=(--dry-run)
@@ -1040,43 +1033,6 @@ step_symlink_configs() {
     fi
 
     commit_transaction
-
-    if should_process "omp"; then
-        local omp_root="$REPO_ROOT/ai-assistants/.omp"
-        local omp_home="$HOME/.omp"
-        local omp_skills="$omp_root/shared-skills"
-        local shared_skills="$REPO_ROOT/ai-assistants/SKILLS"
-        if path_exists "$omp_home" && ! link_resolves_to "$omp_home" "$omp_root"; then
-            log_warn "OMP: keeping existing $omp_home; migrate its local data before linking."
-        elif [[ ! -d "$omp_root" || ! -d "$shared_skills" ]]; then
-            log_error "OMP: missing profile or shared skills source"
-            return 1
-        elif path_exists "$omp_skills" && ! link_resolves_to "$omp_skills" "$shared_skills"; then
-            log_error "OMP: keeping existing $omp_skills; expected a link to $shared_skills"
-            return 1
-        elif [[ "$DRY_RUN" == "true" ]]; then
-            log_dry "Would link: omp -> $omp_home and shared skills -> $omp_skills"
-        else
-            path_exists "$omp_skills" || ln -sT -- "$shared_skills" "$omp_skills" || return 1
-            path_exists "$omp_home" || ln -sT -- "$omp_root" "$omp_home" || return 1
-            log_info "OMP: profile and shared skills linked -> $omp_home"
-        fi
-
-        # OMP's security.ts runs this plugin's local checks.
-        local security_plugin="security-guidance@claude-plugins-official"
-        if grep -qsF "\"$security_plugin\"" "$HOME/.claude/plugins/installed_plugins.json"; then
-            log_info "$security_plugin: already installed"
-        elif [[ "$NO_INSTALL" == "true" ]]; then
-            log_warn "OMP security checks need the Claude plugin $security_plugin"
-        elif [[ "$DRY_RUN" == "true" ]]; then
-            log_dry "Would install Claude plugin: $security_plugin"
-        elif ! command -v claude &>/dev/null; then
-            log_warn "OMP security checks need Claude Code; install it and run again to add $security_plugin"
-        else
-            claude plugin marketplace add anthropics/claude-plugins-official >/dev/null 2>&1 || true
-            claude plugin install "$security_plugin" || log_warn "Failed to install Claude plugin: $security_plugin"
-        fi
-    fi
 
     if should_process "codex"; then
         local codex_system_source="$REPO_ROOT/ai-assistants/.codex/config.toml"

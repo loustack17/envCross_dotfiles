@@ -169,61 +169,6 @@ def main [
         }
     }
 
-    # OMP's lsp-path.ts puts these folders on PATH for OMP only.
-    def install_omp_language_servers [runtime: string, dry: bool, force: bool] {
-        let node_root = ($runtime | path join "node")
-        let go_root = ($runtime | path join "go")
-        let gopls = "golang.org/x/tools/gopls@v0.25.0"
-
-        if (($node_root | path join "node_modules" ".bin" "pyright-langserver.cmd") | path exists) and (not $force) {
-            log_info "OMP Python and TypeScript language servers: already installed"
-        } else if $dry {
-            log_dry $"Would install OMP Python and TypeScript language servers: npm ci --prefix ($node_root)"
-        } else if not (check_cmd "npm") {
-            log_warn "OMP Python and TypeScript language servers need npm; install Node.js and run again"
-        } else if (^npm ci --ignore-scripts --no-audit --no-fund --prefix $node_root | complete | get exit_code) != 0 {
-            log_warn "Failed to install OMP Python and TypeScript language servers"
-        }
-
-        if ((($go_root | path join "gopls.exe") | path exists) or (check_cmd "gopls")) and (not $force) {
-            log_info "OMP Go language server: already installed"
-        } else if $dry {
-            log_dry $"Would install OMP Go language server: ($gopls)"
-        } else if not (check_cmd "go") {
-            log_warn "OMP Go language server needs Go; install Go and run again"
-        } else if (with-env {GOBIN: $go_root} { ^go install $gopls | complete | get exit_code }) != 0 {
-            log_warn "Failed to install the OMP Go language server"
-        }
-
-        if (($runtime | path join "lua" "bin" "lua-language-server.exe") | path exists) and (not $force) {
-            log_info "OMP Lua language server: already installed"
-        } else {
-            install_tool "OMP Lua language server" "lua-language-server" "lua-language-server" $dry $force | ignore
-        }
-        install_tool "OMP C# language server" "omnisharp" "omnisharp" $dry $force | ignore
-    }
-
-    # OMP's security.ts runs this plugin's local checks.
-    def ensure_security_plugin [claude_home: string, dry: bool] {
-        let plugin = "security-guidance@claude-plugins-official"
-        let registry = ($claude_home | path join "plugins" "installed_plugins.json")
-        let installed = (try { open $registry | get plugins | columns } catch { [] })
-        if $plugin in $installed {
-            log_info $"($plugin): already installed"
-        } else if $dry {
-            log_dry $"Would install Claude plugin: ($plugin)"
-        } else if not (check_cmd "claude") {
-            log_warn $"OMP security checks need Claude Code; install it and run again to add ($plugin)"
-        } else {
-            ^claude plugin marketplace add anthropics/claude-plugins-official | complete | ignore
-            if (^claude plugin install $plugin | complete | get exit_code) == 0 {
-                log_info $"($plugin): installed"
-            } else {
-                log_warn $"Failed to install Claude plugin: ($plugin)"
-            }
-        }
-    }
-
     def read_link_target [path: string]: nothing -> string {
         let script = '& { param([string]$Path) $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue; if ($null -ne $item) { $item.Target } }'
         try {
@@ -581,7 +526,6 @@ def main [
             {name: "Lazygit",           pkg: "lazygit",           cmd: "lazygit"}
             {name: "bws",               pkg: "bitwarden-secrets-manager-cli", cmd: "bws"}
             {name: "uv",                pkg: "uv",                cmd: "uv"}
-            {name: "omp",               pkg: "oh-my-pi",          cmd: "omp"}
         ]
 
         for tool in $tools {
@@ -638,10 +582,6 @@ def main [
             } else if (^uv sync --frozen --no-dev --project $jev_project | complete | get exit_code) != 0 {
                 error make "Failed to create the Jev runtime"
             }
-        }
-
-        if (should_install "omp" $skip_list $only_list) {
-            install_omp_language_servers ($repo_root | path join "ai-assistants" ".omp" "lsp-runtime") $dry_run $force_install
         }
 
         if (should_install "wezterm" $skip_list $only_list) {
@@ -967,22 +907,6 @@ def main [
         }
     }
 
-    if (should_install "omp" $skip_list $only_list) {
-        let omp_root = ($ai_root | path join ".omp")
-        let omp_home = ($home | path join ".omp")
-        # A real folder holds logins and sessions, so never replace it.
-        if ($omp_home | path exists) and not (is_symlink $omp_home) {
-            log_warn $"OMP: keeping existing ($omp_home); move its local data into ($omp_root) before linking"
-        } else if (read_link_target $omp_home) == $omp_root and (($omp_home | path join "shared-skills") | path exists) {
-            log_info "OMP profile: already linked"
-        } else {
-            $targets ++= (existing_targets [
-                {src: $shared_skills, dest: ($omp_root | path join "shared-skills"), is_file: false, name: "OMP shared skills"}
-                {src: $omp_root, dest: $omp_home, is_file: false, name: "OMP profile"}
-            ])
-        }
-    }
-
     if (should_install "grok" $skip_list $only_list) and not $backup_only {
         let grok_launcher = ($home | path join ".local" "share" "envcross" "scripts" "windows" "grok")
         if $dry_run {
@@ -1163,10 +1087,6 @@ def main [
         }) {
             log_warn $"Committed transaction status update failed: ($transaction_journal)"
         }
-    }
-
-    if (should_install "omp" $skip_list $only_list) and not $no_install {
-        ensure_security_plugin $claude_home $dry_run
     }
 
     # === Done ===

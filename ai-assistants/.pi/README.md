@@ -1,6 +1,6 @@
 # Pi CLI + PI-Desktop
 
-Pi shares the existing [global rules](../AGENTS.md) and [skills](../SKILLS) with the other assistants. The six custom agent prompts are also shared between Pi CLI and PI-Desktop. Only Pi-specific settings and CLI delegation guidance live here. Claude, Codex, OMP and shared rule/skill definitions are unchanged.
+Pi shares the existing [global rules](../AGENTS.md) and [skills](../SKILLS) with the other assistants. The six custom agent prompts are also shared between Pi CLI and PI-Desktop. Only Pi-specific settings and CLI delegation guidance live here. Claude, Codex and shared rule/skill definitions are unchanged.
 
 ## Setup
 
@@ -34,7 +34,7 @@ Sleep is deliberately not active yet. The pinned release's Python runtime can in
 
 Both hosts read the same `~/.pi/agent/AGENTS.md` symlink to `ai-assistants/AGENTS.md`. PI-Desktop discovers `~/.agents/subagents` and `~/.agents/servers`; CLI uses `~/.pi/agent/agents`, `mcp.json`, and Pi Packages. Both use `~/.agents/skills`. Pi Desktop's five native agent IDs are shadowed by the matching custom definitions, with Librarian added. The package extensions target the Pi CLI SDK; PI-Desktop uses its native implementations, and package compatibility inside the app is not assumed.
 
-CLI agent overrides in `settings.json` translate the shared desktop tool names to Pi's lowercase tool allowlists and thinking levels; BrowserPreview is app-only. Children inherit shared/repository rules, no nested delegation, no ambient extensions for the six roles, and library/UI agents may discover skills. `APPEND_SYSTEM.md` adds only CLI-specific delegation guidance, not a second set of global rules. The main agent remains responsible for coordinating and verifying. The package's limits guide parallel dispatch but are not an OS sandbox or a hard limit across independent runs. Bash-capable agents can affect the filesystem; review before granting risky commands. Use task isolation for concurrent writers. Model pins are deliberately omitted (current Pi model inherited); credentials/provider setup remain independent of PI-Desktop. Clear an OMP-specific `PI_CODING_AGENT_DIR` override before launching Pi.
+CLI agent overrides in `settings.json` translate the shared desktop tool names to Pi's lowercase tool allowlists and thinking levels; BrowserPreview is app-only. Children inherit shared/repository rules, no nested delegation, no ambient extensions for the six roles, and library/UI agents may discover skills. `APPEND_SYSTEM.md` adds only CLI-specific delegation guidance, not a second set of global rules. The main agent remains responsible for coordinating and verifying. The package's limits guide parallel dispatch but are not an OS sandbox or a hard limit across independent runs. Bash-capable agents can affect the filesystem; review before granting risky commands. Use task isolation for concurrent writers. Model pins are deliberately omitted (current Pi model inherited); credentials/provider setup remain independent of PI-Desktop. If `PI_CODING_AGENT_DIR` is set, make sure it points to Pi's own agent directory.
 
 ## Verify
 
