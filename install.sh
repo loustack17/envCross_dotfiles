@@ -1007,7 +1007,7 @@ step_symlink_configs() {
         local pi_dest pi_extension pi_server pi_source
         create_file_link "$shared_agents" "$pi_home/AGENTS.md" "pi-shared-rules" || return 1
         create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
-        for pi_extension in graph-update lsp-config-dir guard-subagents security-review shared-memory safe-program-lookup secret-guard watch-pr; do
+        for pi_extension in graph-update latest-models lsp-config-dir guard-subagents security-review shared-memory safe-program-lookup secret-guard watch-pr; do
             create_file_link "$pi_agent/extensions/$pi_extension.ts" "$pi_home/extensions/$pi_extension.ts" "pi-$pi_extension" || return 1
         done
         create_path_link "$pi_agent/extensions/lib" "$pi_home/extensions/lib" "pi-extension-modules" || return 1

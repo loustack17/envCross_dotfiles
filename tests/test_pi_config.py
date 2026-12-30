@@ -162,6 +162,19 @@ class PiConfigTest(unittest.TestCase):
             self.assertFalse(override["allowNestedSubagents"])
             self.assertEqual(override["extensions"], [])
             self.assertNotIn("model", override)
+        # Search and test runs use a small model, code changes a middle one, reviews the strongest.
+        tiers = {
+            "openai-codex": ("luna", "terra", "sol"),
+            "anthropic": ("haiku", "sonnet", "opus"),
+        }
+        by_provider = settings["subagents"]["agentOverridesByProvider"]
+        self.assertEqual(set(by_provider), set(tiers))
+        for provider, families in tiers.items():
+            self.assertEqual(set(by_provider[provider]), set(overrides))
+            for role, family in zip(("explorer", "fixer", "code-reviewer"), families):
+                model = by_provider[provider][role]["model"]
+                self.assertTrue(model.startswith(f"{provider}/"))
+                self.assertIn(family, model)
         path = PI / "agent" / "extensions" / "subagent" / "config.json"
         config = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(config["parallel"], {"maxTasks": 4, "concurrency": 4})

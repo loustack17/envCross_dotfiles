@@ -882,7 +882,7 @@ def main [
             {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
         ]
         $targets ++= (existing_targets $pi_targets)
-        let pi_extensions = ["graph-update.ts" "lsp-config-dir.ts" "guard-subagents.ts" "security-review.ts" "shared-memory.ts" "safe-program-lookup.ts" "secret-guard.ts" "watch-pr.ts"]
+        let pi_extensions = ["graph-update.ts" "latest-models.ts" "lsp-config-dir.ts" "guard-subagents.ts" "security-review.ts" "shared-memory.ts" "safe-program-lookup.ts" "secret-guard.ts" "watch-pr.ts"]
         $targets ++= (existing_targets ($pi_extensions | each {|file| {src: ($pi_agent | path join "extensions" $file), dest: ($pi_home | path join "extensions" $file), is_file: true, name: $"Pi extension ($file)"} }))
         $targets ++= (existing_targets [{src: ($pi_agent | path join "extensions" "lib"), dest: ($pi_home | path join "extensions" "lib"), is_file: false, name: "Pi extension modules"}])
         for item in [

@@ -23,7 +23,7 @@ If this prompt has no section that starts with "Memory shared with Claude Code i
 - After a material change, or one that touches security: launch a code-reviewer that did not write it.
 - A quick lookup in one file or a one-line edit: do it yourself.
 - Don't redo a subagent's work to check it; read only the lines its report cites, and the diff of a fixer.
-- You keep the decisions and write the final answer. When you can choose a subagent's model, use a smaller one from the current provider, except for code-reviewer.
+- You keep the decisions and write the final answer. Each role already has its own model and effort; don't override them unless the user asks.
 
 Use Code Review Graph for impact and the language server for exact symbols, when available. A language server may still be loading, so repeat an empty first result once. For research, make one Moli search/fetch pass and verify with primary sources. No browser or computer automation unless the user asks. Tool permissions are guardrails, not a sandbox.
 
