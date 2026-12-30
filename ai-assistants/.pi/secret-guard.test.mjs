@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collectSecrets, guardSecrets, namedSecretFile, redact } from "./agent/extensions/secret-guard.ts";
+import { collectSecrets, guardSecrets, mcpSecrets, namedSecretFile, redact } from "./agent/extensions/secret-guard.ts";
 
 const secret = "s3cr3t-Value/9+xyz";
 
@@ -22,12 +22,12 @@ async function project(run) {
 
 test("commands that name a secret file are found", () => {
   for (const command of ["cat .env", "cat api/.env.local", "head -1 ./.ENV", "cat .e*", "cat .en?", "cat .[e]nv", "f=.env; cat $f", "git show HEAD:.env", "git show HEAD:api/.env",
-    "grep KEY prod.env", "cat .e'n'v", "cat .e\\nv", "python -c \"print(open('.env').read())\"", "Get-Content .\\.env", "type C:\\app\\.env", "docker run --env-file=.env x", "cat ~/.pi/agent/auth.json", "cat ~/.ssh/id_ed25519", "cat {.env,x}", "cat<.env"]) {
+    "grep KEY prod.env", "cat .e'n'v", "cat .e\\nv", "python -c \"print(open('.env').read())\"", "Get-Content .\\.env", "type C:\\app\\.env", "docker run --env-file=.env x", "cat ~/.pi/agent/auth.json", "cat ~/.ssh/id_ed25519", "cat {.env,x}", "cat<.env", "cat ~/.ssh/id_*", "cat *.pem", "cat server.key", "cat .n*rc", "cat i?_rsa", "cat ~/.config/mcp/mcp.json", "cat ~/.agents/servers/x.json"]) {
     assert.ok(namedSecretFile(command), command);
   }
 });
 test("ordinary commands are left alone", () => {
-  for (const command of ["cat .env.example", "node -e 'console.log(process.env.HOME)'", "grep -r import.meta.env src", "ls .github", "cat .gitignore", "ls .g*", "npm test", "git diff", "env | sort", "python -m venv .venv", "rg environment"]) {
+  for (const command of ["cat .env.example", "node -e 'console.log(process.env.HOME)'", "grep -r import.meta.env src", "ls .github", "cat .gitignore", "ls .g*", "npm test", "git diff", "env | sort", "python -m venv .venv", "rg environment", "cat *.json", "ls *", "rm -f *.log", "cat src/*.ts", "cat key.ts"]) {
     assert.equal(namedSecretFile(command), undefined, command);
   }
 });
@@ -38,6 +38,30 @@ test("secret values are removed in every common form, ordinary settings stay", (
   assert.equal(redact("localhost 5432 production example-placeholder", secrets), "localhost 5432 production example-placeholder");
   assert.deepEqual(redact({ stdout: [`x ${secret}`], code: 0 }, secrets), { stdout: ["x [secret removed]"], code: 0 });
 }));
+test("credentials in MCP settings are recognised", () => {
+  const found = mcpSecrets({ mcpServers: { bad: null, a: { url: "https://x.example/mcp/abc123def456ghi789jkl0/message", headers: { Authorization: "Bearer tok-1234567890" }, env: { API_KEY: "k-123456789", PYTHONUTF8: "1" }, oauth: { clientSecret: "GOCSPX-abc123", clientId: "plain" }, bearerToken: "!op read x" } } });
+  assert.deepEqual(found.sort(), ["GOCSPX-abc123", "abc123def456ghi789jkl0", "k-123456789", "tok-1234567890"]);
+});
+test("weak passwords and ordinary words do not garble other files", async () => {
+  const root = mkdtempSync(join(tmpdir(), "secret-guard-"));
+  try {
+    writeFileSync(join(root, ".env"), "DATABASE_URL=postgres://app:app@db/x\nPOSTGRES_PASSWORD=postgres\nAUTH_PROVIDER=firebase\nAUTH_URL=https://accounts.example.com/login\nPIN_TOKEN=8472910365\nSIGNING_SECRET=/9f+Ab/cd3+xyz==\n");
+    const secrets = collectSecrets(root);
+    const compose = "app: image: postgres:16 firebase https://accounts.example.com/login";
+    assert.equal(redact(compose, secrets), compose);
+    assert.equal(redact("8472910365 /9f+Ab/cd3+xyz==", secrets), "[secret removed] [secret removed]");
+    assert.equal(redact("a\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\nb", []), "a\n[secret removed]\nb");
+    const handlers = {};
+    guardSecrets({ on: (name, handler) => { handlers[name] = handler; } });
+    const write = (toolName, input) => handlers.tool_call({ toolName, input }, { cwd: root, hasUI: false });
+    writeFileSync(join(root, "a.yml"), "x");
+    assert.equal((await write("write", { path: "a.yml", content: "image: [secret removed]:16" })).block, true);
+    assert.equal((await write("edit", { path: "a.yml", edits: [{ newText: "[secret removed]" }] })).block, true);
+    assert.equal(await write("write", { path: "a.yml", content: "image: x" }), undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 test("without a user to ask, the command is blocked; results are cleaned from a subfolder too", () => project(async root => {
   const handlers = {};
   guardSecrets({ on: (name, handler) => { handlers[name] = handler; } });

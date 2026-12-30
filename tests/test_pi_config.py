@@ -49,8 +49,11 @@ class PiConfigTest(unittest.TestCase):
             self.assertNotIn("headers", config)
             self.assertNotIn("headers", app)
             self.assertEqual(config["exposure"], "deferred")
-        self.assertIn("--read-only", cli["outlook"]["args"])
-        self.assertEqual(cli["outlook"]["env"]["MS365_MCP_ALLOWED_SCOPES"], "User.Read Mail.Read Calendars.Read")
+        self.assertEqual(cli["outlook"]["command"], "node")
+        start = (PI / "outlook-runtime" / "start.mjs").read_text(encoding="utf-8")
+        self.assertIn('"--read-only"', start)
+        self.assertIn('MS365_MCP_ALLOWED_SCOPES: "User.Read Mail.Read Calendars.Read"', start)
+        self.assertIn("process.chdir(import.meta.dirname)", start)
 
     def test_global_instructions_are_shared(self):
         self.assertFalse((PI / "agent" / "AGENTS.md").exists())

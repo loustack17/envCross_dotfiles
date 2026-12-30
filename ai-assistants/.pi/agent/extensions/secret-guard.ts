@@ -1,5 +1,5 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -12,12 +12,17 @@ import { dirname, join, resolve } from "node:path";
 const template = /\.(example|sample|template|dist|defaults?)$/i;
 const envFile = /^(\.env(\..+)?|.+\.env)$/i;
 const envProperty = /(^|\.)(process|meta|os|deno|bun)\.env(\.\w+)*$/i;
-const otherSecretFile = /^(auth\.json|\.npmrc|\.netrc|\.pypirc|id_(rsa|dsa|ecdsa|ed25519)|.+\.pem)$/i;
+const otherSecretFile = /^(auth\.json|\.npmrc|\.netrc|\.pypirc|id_(rsa|dsa|ecdsa|ed25519)|.+\.(pem|key))$/i;
+// Used to test wildcards. auth.json is missing on purpose: *.json is too common, and its values are removed anyway.
+const examples = [".env", ".env.local", ".env.production", ".env.development", "prod.env", ".npmrc", ".netrc", ".pypirc", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "x.pem", "x.key"];
+const privateKey = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
 const secretName = /(secret|token|passw|pwd|passphrase|credential|private|api_?key|access_?key|_key$|^key$|auth|dsn|connection_?string|webhook|salt)/i;
 const skippedFolders = new Set(["node_modules", ".git", ".venv", "venv", "dist", "build", "target", "bin", "obj", ".next", ".code-review-graph"]);
 const maxDepth = 5;
 const maxFolders = 3000;
+const privateMcpConfig = join(homedir(), ".config", "mcp", "mcp.json");
 const minLength = 8;
+const removed = "[secret removed]";
 
 export function isSecretFile(name: string): boolean {
   return !template.test(name) && !envProperty.test(name) && (envFile.test(name) || otherSecretFile.test(name));
@@ -27,20 +32,22 @@ export function isSecretFile(name: string): boolean {
 export function namedSecretFile(command: string): string | undefined {
   // Quotes and escapes inside a word do not change which file it names: .e"n"v, .e\nv.
   const plain = command.replace(/["'`^]/g, "").replace(/\\(?=[^\\/]*$|[a-z]*v\b)/gi, "");
+  if (/\.config[\\/]+mcp\b|\.agents[\\/]+servers\b|\bms-365-mcp-server[\\/]/i.test(plain)) return "with private MCP settings or sign-ins";
   for (const text of [command, plain]) {
     for (const word of text.split(/[\s"'`=:;,|&<>()\\/{}@]+/)) {
       if (isSecretFile(word)) return word;
-      if (/^\.[^*?[\]]*[*?[]/.test(word) && couldMatchEnv(word)) return word;
+      if (/[*?[]/.test(word) && /[a-z]/i.test(word) && couldMatchSecret(word)) return word;
     }
   }
   return undefined;
 }
 
-function couldMatchEnv(glob: string): boolean {
+function couldMatchSecret(glob: string): boolean {
   const pattern = glob.replace(/[.+^$()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".").replace(/\[!/g, "[^");
   try {
     const matcher = new RegExp(`^${pattern}$`, "i");
-    return [".env", ".env.local", ".env.production", ".env.development"].some(name => matcher.test(name));
+    // A shell wildcard does not match a leading dot.
+    return examples.some(name => matcher.test(name) && (!name.startsWith(".") || /^[.[]/.test(glob)));
   } catch {
     return true;
   }
@@ -49,7 +56,7 @@ function couldMatchEnv(glob: string): boolean {
 // These only report names, so they may mention a secret file.
 const namesOnly = /^\s*(ls|test|\[|stat|git\s+(check-ignore|status|ls-files|rm\s+--cached))\s[^|&;<>`$()\n]*$/;
 
-/** Values worth hiding: named like a secret, or a long mix of letters and digits. */
+/** Values worth hiding. Ordinary words such as "postgres" stay visible even as a password: removing them would garble normal files. */
 function secretsIn(text: string): string[] {
   const found: string[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -57,21 +64,41 @@ function secretsIn(text: string): string[] {
     if (!raw) continue;
     const value = /^(["'])(.*?)\1/.exec(raw)?.[2] ?? raw.replace(/\s+#.*$/, "");
     const password = /^[a-z][\w+.-]*:\/\/[^/\s:@]*:([^@\s]+)@/i.exec(value)?.[1];
-    if (password) found.push(password);
+    if (password && isSecretValue("password", password)) found.push(password);
     if (isSecretValue(name, value)) found.push(value);
   }
   return found;
 }
 
 function isSecretValue(name: string, value: string): boolean {
-  if (value.length < minLength || /^([a-z]:)?[\\/~]/i.test(value) || /^(true|false|\d+)$/i.test(value)) return false;
-  if (secretName.test(name)) return true;
+  if (value.length < minLength || /^[a-z]+([-_. ][a-z]+)*$/i.test(value) && value.length < 20) return false;
+  if (secretName.test(name)) return !existsSync(value) && (!/^[a-z][\w+.-]*:\/\//i.test(value) || /webhook|dsn|connection/i.test(name));
   return value.length >= 20 && !/[\s/]/.test(value) && /\d/.test(value) && /[a-z]/i.test(value);
 }
 
 function secretStrings(value: unknown): string[] {
   if (typeof value === "string") return value.length >= 20 && !/[\s]|:\/\//.test(value) ? [value] : [];
   return value && typeof value === "object" ? Object.values(value).flatMap(secretStrings) : [];
+}
+
+function mcpConfigs(): string[] {
+  const servers = join(homedir(), ".agents", "servers");
+  try {
+    return [privateMcpConfig, ...readdirSync(servers).map(name => join(servers, name))];
+  } catch {
+    return [privateMcpConfig];
+  }
+}
+
+/** Credentials in MCP settings: headers, environment values, named secrets, and long identifiers in a URL. */
+export function mcpSecrets(value: unknown, name = "", parent = ""): string[] {
+  if (typeof value === "string") {
+    if (/^!|^\$/.test(value)) return [];
+    if (name === "url") return value.split(/[/?&=#]/).filter(part => isSecretValue("", part));
+    const plain = value.replace(/^(Bearer|Basic|token)\s+/i, "");
+    return isSecretValue(parent === "headers" ? "secret" : name, plain) ? [plain] : [];
+  }
+  return value && typeof value === "object" ? Object.entries(value).flatMap(([key, item]) => mcpSecrets(item, Array.isArray(value) ? name : key, name)) : [];
 }
 
 function secretFiles(root: string): string[] {
@@ -118,10 +145,17 @@ export function collectSecrets(cwd: string): string[] {
   try {
     values.push(...secretStrings(JSON.parse(readFileSync(join(homedir(), ".pi", "agent", "auth.json"), "utf8"))));
   } catch { /* Pi has no saved sign-ins. */ }
-  try {
-    const { mcpServers } = JSON.parse(readFileSync(join(homedir(), ".config", "mcp", "mcp.json"), "utf8"));
-    values.push(...Object.values<any>(mcpServers).flatMap(server => secretStrings(server.oauth?.clientSecret)));
-  } catch { /* There are no private MCP servers. */ }
+  for (const file of mcpConfigs()) {
+    try {
+      values.push(...mcpSecrets(JSON.parse(readFileSync(file, "utf8"))));
+    } catch { /* The file is missing or not valid JSON. */ }
+  }
+  for (const file of [".npmrc", ".netrc", ".pypirc"]) {
+    try {
+      const text = readFileSync(join(homedir(), file), "utf8");
+      values.push(...[...text.matchAll(/(?:_authToken|_auth|_password|password)[ \t]*[=:\s][ \t]*"?([^\s"]+)/gi)].map(match => match[1]).filter(value => isSecretValue("password", value)));
+    } catch { /* This tool has no saved sign-in. */ }
+  }
   for (const [name, value] of Object.entries(process.env)) {
     if (value && secretName.test(name) && isSecretValue(name, value)) values.push(value);
   }
@@ -135,7 +169,7 @@ export function collectSecrets(cwd: string): string[] {
 }
 
 export function redact<T>(value: T, secrets: string[]): T {
-  if (typeof value === "string") return secrets.reduce((text, secret) => text.includes(secret) ? text.split(secret).join("[secret removed]") : text, value as string) as T;
+  if (typeof value === "string") return secrets.reduce((text, secret) => text.includes(secret) ? text.split(secret).join(removed) : text, value.replace(privateKey, removed)) as T;
   if (Array.isArray(value)) return value.map(item => redact(item, secrets)) as T;
   if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redact(item, secrets)])) as T;
@@ -143,10 +177,26 @@ export function redact<T>(value: T, secrets: string[]): T {
   return value;
 }
 
+function fileContains(path: string, text: string) {
+  try {
+    return readFileSync(path, "utf8").includes(text);
+  } catch {
+    return false;
+  }
+}
+
 /** With askUser off, a command that names a secret file is always blocked. */
 export function guardSecrets(pi: ExtensionAPI, askUser = true) {
   pi.on("tool_call", async (event, ctx: ExtensionContext) => {
     try {
+      if (event.toolName === "edit" || event.toolName === "write") {
+        const { path, content, edits } = event.input as { path?: string; content?: string; edits?: { newText?: string }[] };
+        const writesMarker = [content, ...(edits ?? []).map(edit => edit.newText)].some(text => text?.includes(removed));
+        if (writesMarker && !fileContains(resolve(ctx.cwd, String(path)), removed)) {
+          return { block: true, reason: `The new text contains "${removed}", which stands for a value hidden from you. Writing it would destroy the real value. Edit only the other lines.` };
+        }
+        return;
+      }
       const { command } = event.input as { command?: unknown };
       if (typeof command !== "string" || namesOnly.test(command)) return;
       const file = namedSecretFile(command);
@@ -162,7 +212,6 @@ export function guardSecrets(pi: ExtensionAPI, askUser = true) {
   pi.on("tool_result", (event, ctx) => {
     try {
       const secrets = collectSecrets(ctx.cwd);
-      if (secrets.length === 0) return;
       const content = redact(event.content, secrets);
       const details = redact(event.details, secrets);
       if (JSON.stringify([content, details]) !== JSON.stringify([event.content, event.details])) return { content, details } as any;

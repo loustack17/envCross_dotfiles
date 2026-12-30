@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@softeria/ms-365-mcp-server": "0.209.1"
+  }
+}
