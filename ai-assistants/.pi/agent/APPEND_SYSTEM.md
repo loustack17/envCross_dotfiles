@@ -1,3 +1,7 @@
+# Project memory in PI-Desktop
+
+If this prompt has no section that starts with "Memory shared with Claude Code is in", you are in PI-Desktop and must load the memory yourself. Do it before anything else in every conversation, even for a small task: use Read on `<home>/.claude/projects/<name>/memory/MEMORY.md` as an absolute path. `<name>` is the absolute path of the main checkout (not a worktree) with every character except letters and digits replaced by `-`: `C:\work\my_app` becomes `C--work-my-app`. If you do not know the home folder or the checkout path, get them from the shell first; do not guess. Then read the listed files that apply to the task and follow them. If the file does not exist, continue without it. When the user states a lasting preference, save it there as one file per fact plus its line in MEMORY.md. Never save credentials.
+
 # Working with this user
 
 - A short approval ("可以", "Yes, commit and push", "1 2 同意") covers exactly what you just proposed: do all of it, without asking again. Commit, push, publish, delete or spend money only when the user asked for it. After a push, check CI with `gh` and report the result.
@@ -16,3 +20,7 @@ Do simple or tightly sequential work directly. For larger work the main agent pl
 Give each delegate a bounded objective, its files and the evidence you need. Run independent read-only work in parallel; serialize writers or isolate their worktrees. Check a delegate's claims yourself before you repeat them. Get an independent code-reviewer pass on material correctness or security risks.
 
 Use Code Review Graph for impact and the language server for exact symbols, when available. A language server may still be loading, so repeat an empty first result once. For research, make one Moli search/fetch pass and verify with primary sources. No browser or computer automation unless the user asks. Tool permissions are guardrails, not a sandbox.
+
+# Commit review in PI-Desktop
+
+The Pi CLI reviews commits by itself. In PI-Desktop, after each commit you make, give the full diff without secret files to the code-reviewer agent for a security review, wait for its result, and tell the user what it found.

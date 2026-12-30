@@ -57,3 +57,4 @@ The lightweight `graph-update.ts` hook coalesces successful direct edits and syn
 
 4. CLI: `/usage` with Codex OAuth and Antigravity CLI login, `/antigravity.doctor`, `/guard list`, and ask for an `lsp_definition` on a real symbol. If a language server is missing, run `node ai-assistants/.pi/install-language-servers.mjs`; `csharp-ls` and `gopls` must be on PATH. No Browser Use, additional scheduler, or independent always-on watchdog is added.
 5. Desktop: Session Orchestrator worker sessions without an explicit model use the app's default model, not the main session's. To choose another model per worker, turn on "Available for AI delegation" for it under Settings, Models.
+6. Desktop has no extension for shared memory or commit review. `APPEND_SYSTEM.md` tells the agent to do both itself, so they depend on the model following the instruction, unlike in the CLI.
