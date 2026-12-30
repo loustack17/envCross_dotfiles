@@ -877,7 +877,7 @@ def main [
         let pi_targets = [
             {src: $shared_agents, dest: ($pi_home | path join "AGENTS.md"), is_file: true, name: "Pi shared rules"}
             {src: ($pi_agent | path join "APPEND_SYSTEM.md"), dest: ($pi_home | path join "APPEND_SYSTEM.md"), is_file: true, name: "Pi CLI delegation"}
-            {src: ($pi_agent | path join "settings.json"), dest: ($pi_home | path join "settings.json"), is_file: true, name: "Pi CLI settings"}
+            {src: ($pi_agent | path join "extensions" "graph-update.ts"), dest: ($pi_home | path join "extensions" "graph-update.ts"), is_file: true, name: "Pi Graph update hook"}
             {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
             {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
         ]
@@ -1086,6 +1086,21 @@ def main [
             timestamp: (date now | format date "%+")
         }) {
             log_warn $"Committed transaction status update failed: ($transaction_journal)"
+        }
+    }
+
+    # Pi owns mutable runtime settings; this is deliberately outside the link transaction.
+    if (should_install "pi" $skip_list $only_list) and ((check_cmd "pi") or ("pi" in $only_list)) {
+        if not (check_cmd "node") {
+            log_warn "Node.js is required to reconcile Pi settings; existing runtime settings retained"
+        } else {
+            let profile_script = ($ai_root | path join ".pi" "apply-profile.mjs")
+            let profile_args = if $dry_run { ["--dry-run"] } else { [] }
+            let result = (^node $profile_script ...$profile_args | complete)
+            print $result.stdout
+            if $result.exit_code != 0 {
+                error make {msg: $"Pi profile reconciliation failed: ($result.stderr)"}
+            }
         }
     }
 
