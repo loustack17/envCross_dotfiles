@@ -15,6 +15,12 @@
       "url": "https://freehire.me/api/v1/mcp",
       "description": "Job discovery for explicit career-search tasks.",
       "exposure": "deferred"
+    },
+    "radius": {
+      "url": "https://radius.pi.dev/mcp",
+      "auth": {
+        "provider": "radius"
+      }
     }
   }
 }

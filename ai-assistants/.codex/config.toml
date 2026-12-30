@@ -19,8 +19,8 @@ status_line = ["model-with-reasoning", "five-hour-limit", "git-branch", "project
 theme = "dracula"
 
 [mcp_servers.code-review-graph]
-command = "uvx"
-args = ["code-review-graph", "serve"]
+command = "code-review-graph"
+args = ["serve"]
 enabled = true
 required = false
 enabled_tools = [

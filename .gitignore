@@ -14,12 +14,14 @@ nvim.log
 
 # AI tool runtime state written through linked directories
 /ai-assistants/.codex/local/
+/ai-assistants/SKILLS/.trash/
 ai-assistants/SKILLS/.system/
 ai-assistants/SKILLS/synced/
 
 # App-managed state that rewrites itself
 zed/settings_backup.json
 /lazygit/state.yml
+/lazygit/state.yml.lock
 /lazygit/github_pull_requests.json
 nvim/lazy-lock.json
 yazi/config/

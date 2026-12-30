@@ -66,6 +66,7 @@ disabled = [
   "pyright-lsp",
   "security-guidance",
   "superpowers",
+  "typesafe",
   "typescript-lsp",
 ]
 

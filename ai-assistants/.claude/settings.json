@@ -92,8 +92,8 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Read(**/*.pdf)",
             "command": "python3 ~/.claude/skills/claude-tools/hooks/pdf-guard.py",
+            "if": "Read(**/*.pdf)",
             "timeout": 10
           }
         ]
@@ -149,11 +149,21 @@
     "engineering@synced": false,
     "pdf-viewer@synced": false,
     "code-modernization@synced": false,
-    "desktop-commander@synced": false
+    "desktop-commander@synced": false,
+    "typesafe@typesafe-ai": true
+  },
+  "extraKnownMarketplaces": {
+    "typesafe-ai": {
+      "source": {
+        "source": "github",
+        "repo": "typesafe-ai/skills"
+      }
+    }
   },
   "outputStyle": "Concise",
   "advisorModel": "opus",
   "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
-  "theme": "dark-daltonized"
+  "theme": "dark-daltonized",
+  "agentPushNotifEnabled": true
 }

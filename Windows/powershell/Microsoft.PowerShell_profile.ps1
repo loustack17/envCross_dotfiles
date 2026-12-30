@@ -1,4 +1,4 @@
-using namespace System.Management.Automation
+﻿using namespace System.Management.Automation
 using namespace System.Management.Automation.Language
 
 if ($host.Name -eq 'ConsoleHost') {
@@ -455,3 +455,10 @@ if (Get-Command starship -ErrorAction SilentlyContinue) { Invoke-Expression (&st
 
 # Docker Engine in WSL (Alpine)
 function docker { wsl.exe -d Alpine dockerw @args }
+# >>> topbar >>>
+# managed by plugin-launcher: removed together with topbar
+if (Get-Command zoxide -ErrorAction SilentlyContinue) { Invoke-Expression (& { (zoxide init powershell | Out-String) }) }
+if (Get-Command rg -ErrorAction SilentlyContinue) { Set-Alias grep rg }
+if (Get-Command eza -ErrorAction SilentlyContinue) { function ll { eza -la --git @args } }
+if (Get-Command bat -ErrorAction SilentlyContinue) { Set-Alias cat bat -Option AllScope -Force; function cats { bat @args } }
+# <<< topbar <<<

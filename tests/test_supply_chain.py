@@ -191,10 +191,10 @@ class PackagePinTests(unittest.TestCase):
         self.assertNotIn('alias pwcli="$PWCLI"', docs)
 
     def test_code_review_graph_tracks_current_release_in_common_config(self):
-        expected = ["code-review-graph", "serve"]
         config_root = ROOT / "ai-assistants" / ".codex"
         common = tomllib.loads((config_root / "config.toml").read_text(encoding="utf-8"))
-        self.assertEqual(common["mcp_servers"]["code-review-graph"]["args"], expected)
+        server = common["mcp_servers"]["code-review-graph"]
+        self.assertEqual([server["command"], *server["args"]], ["code-review-graph", "serve"])
 
     def test_grok_config_is_cross_platform_and_minimal(self):
         path = ROOT / "ai-assistants" / ".grok" / "config.toml"
