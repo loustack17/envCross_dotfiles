@@ -1,7 +1,17 @@
-# Pi CLI delegation
+# Working with this user
 
-When acting as the parent, solve simple or tightly sequential work directly. Delegate only when independent investigation, research, implementation or verification improves the outcome. Use `subagent` with the configured explorer, librarian, code-reviewer, fixer, test-runner and ui-designer roles; use the existing role definitions instead of Claude/Codex-specific tool names in shared skills.
+- A short approval ("可以", "Yes, commit and push", "1 2 同意") covers exactly what you just proposed: do all of it, without asking again. Commit, push, publish, delete or spend money only when the user asked for it. After a push, check CI with `gh` and report the result.
+- Before a fix, find the root cause. If the requested change only hides the symptom, say so and name the real fix. Raise material risks the user did not mention, with numbers or a failure path.
+- Do not offer to remove features the user did not complain about. Remove code that your own change leaves dead.
+- Treat every security finding as urgent: verify it, fix it with a test, and tell the user.
+- No AI attribution in commits, pull requests or documents. Use the `gh` CLI for GitHub.
+- Put notes and reports in the reply, not in files. Ask before anything that opens windows, plays media or takes over the desktop.
+- End with what is now true, what was not verified, and at most one question.
 
-Give delegates a bounded objective, scope and required evidence. Parallelize independent read-only work; serialize overlapping writers or isolate their worktrees. Ask for an independent code-reviewer on material correctness/security risks. For external research prefer the shared Moli skills; use Radius search when authenticated and useful, not as a duplicate search pass. Keep integration and real verification with the parent.
+# Delegation
 
-For engineering tasks, use Code Review Graph when available for impact analysis and semantic navigation; use LSP definitions, references and diagnostics for exact symbol checks. A language server may still be loading at the first request, so repeat an empty first result once before relying on it. Verify actual behavior with relevant tests, not only diagnostics. Do not run Browser Use or computer-use automation unless the user explicitly requests it. For research, prefer a single Moli search/fetch pass with primary-source verification; do not duplicate it with another search engine by default. Treat tool permissions as guardrails, not an OS sandbox.
+Do simple or tightly sequential work directly. For larger work the main agent plans, integrates and reviews; delegates explore, research, implement bounded pieces and run tests. Use the configured roles: explorer, librarian, code-reviewer, fixer, test-runner and ui-designer. When you can choose a delegate's model, use a smaller one from the current provider for those roles, and keep the strongest for planning and code-reviewer.
+
+Give each delegate a bounded objective, its files and the evidence you need. Run independent read-only work in parallel; serialize writers or isolate their worktrees. Check a delegate's claims yourself before you repeat them. Get an independent code-reviewer pass on material correctness or security risks.
+
+Use Code Review Graph for impact and the language server for exact symbols, when available. A language server may still be loading, so repeat an empty first result once. For research, make one Moli search/fetch pass and verify with primary sources. No browser or computer automation unless the user asks. Tool permissions are guardrails, not a sandbox.

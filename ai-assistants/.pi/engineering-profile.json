@@ -11,28 +11,30 @@
       "enabled": true,
       "rules": {
         "read": {
-          "**/.env.*": "ask",
-          "**/auth.json": "ask"
+          "**/*.[eE][nN][vV]": "deny",
+          "**/*.[pP][eE][mM]": "deny",
+          "**/.[eE][nN][vV].*": "ask",
+          "**/[aA][uU][tT][hH].[jJ][sS][oO][nN]": "ask"
         },
         "grep": {
           "*": "allow",
-          "**/.env*": "ask",
-          "**/*.pem": "ask",
-          "**/auth.json": "ask"
+          "**/.[eE][nN][vV]*": "ask",
+          "**/*.[pP][eE][mM]": "ask",
+          "**/[aA][uU][tT][hH].[jJ][sS][oO][nN]": "ask"
         },
         "edit": {
           "*": "allow",
-          "**/.env*": "ask",
-          "**/*.pem": "ask",
-          "**/auth.json": "ask",
-          "**/.pi/**": "ask"
+          "**/.[eE][nN][vV]*": "ask",
+          "**/*.[pP][eE][mM]": "ask",
+          "**/[aA][uU][tT][hH].[jJ][sS][oO][nN]": "ask",
+          "**/.[pP][iI]/**": "ask"
         },
         "write": {
           "*": "allow",
-          "**/.env*": "ask",
-          "**/*.pem": "ask",
-          "**/auth.json": "ask",
-          "**/.pi/**": "ask"
+          "**/.[eE][nN][vV]*": "ask",
+          "**/*.[pP][eE][mM]": "ask",
+          "**/[aA][uU][tT][hH].[jJ][sS][oO][nN]": "ask",
+          "**/.[pP][iI]/**": "ask"
         },
         "subagent": "allow",
         "subagent_launch": "allow",

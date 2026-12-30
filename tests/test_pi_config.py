@@ -85,16 +85,16 @@ class PiConfigTest(unittest.TestCase):
         self.assertEqual(guard["rules"]["mcp"], "ask")
         self.assertNotIn("bash", guard["rules"])
         for tool in ("edit", "write"):
-            # Pi settings, project overrides and the guard's own code all live under .pi.
-            self.assertEqual(list(guard["rules"][tool].items())[-1], ("**/.pi/**", "ask"))
+            # Case-insensitive, because .PI is the same folder on Windows. Pi settings, project overrides and the guard's own code all live under .pi.
+            self.assertEqual(list(guard["rules"][tool].items())[-1], ("**/.[pP][iI]/**", "ask"))
         for server in profile["lsp"]["servers"]:
             self.assertEqual(server["cwd"], "{agentDir}")
 
-    def test_every_subagent_loads_the_guard(self):
+    def test_guard_review_and_memory_extensions_are_installed(self):
         parent = (PI / "agent" / "extensions" / "guard-subagents.ts").read_text(encoding="utf-8")
         self.assertIn("registerRequiredChildExtensions", parent)
         self.assertIn("requireForAllRunners: true", parent)
-        for name in ("guard-subagents.ts", "subagent/child-guard.ts"):
+        for name in ("guard-subagents.ts", "subagent/child-guard.ts", "security-review.ts", "shared-memory.ts"):
             self.assertTrue((PI / "agent" / "extensions" / name).is_file())
             linux = (ROOT / "install.sh").read_text(encoding="utf-8")
             windows = (ROOT / "install.nu").read_text(encoding="utf-8")
