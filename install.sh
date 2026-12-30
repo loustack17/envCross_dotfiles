@@ -1007,7 +1007,7 @@ step_symlink_configs() {
         local pi_dest pi_server pi_source
         create_file_link "$shared_agents" "$pi_home/AGENTS.md" "pi-shared-rules" || return 1
         create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
-        create_file_link "$pi_agent/settings.json" "$pi_home/settings.json" "pi-cli-settings" || return 1
+        create_file_link "$pi_agent/extensions/graph-update.ts" "$pi_home/extensions/graph-update.ts" "pi-graph-update" || return 1
         create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
         create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1
         for pi_dest in "$pi_home/agents" "$HOME/.agents/subagents"; do
@@ -1033,6 +1033,19 @@ step_symlink_configs() {
     fi
 
     commit_transaction
+
+    # Keep Pi's runtime settings outside the symlink transaction.
+    if should_process "pi" && { [[ ${#ONLY_TOOLS[@]} -gt 0 ]] || command -v pi &>/dev/null; }; then
+        if command -v node &>/dev/null; then
+            if [[ "$DRY_RUN" == "true" ]]; then
+                node "$REPO_ROOT/ai-assistants/.pi/apply-profile.mjs" --dry-run || return 1
+            else
+                node "$REPO_ROOT/ai-assistants/.pi/apply-profile.mjs" || return 1
+            fi
+        else
+            log_warn "Node.js is required to reconcile Pi settings; existing runtime settings retained"
+        fi
+    fi
 
     if should_process "codex"; then
         local codex_system_source="$REPO_ROOT/ai-assistants/.codex/config.toml"

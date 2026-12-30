@@ -1,0 +1,127 @@
+// Apply version-controlled defaults without making Pi's mutable settings a Git worktree file.
+import fs from "node:fs";
+import path from "node:path";
+import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+
+function plain(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
+
+function mergeDefaults(defaults, local) {
+  if (!plain(defaults) || !plain(local)) return local === undefined ? defaults : local;
+  return Object.fromEntries([...new Set([...Object.keys(defaults), ...Object.keys(local)])].map(key => [key, mergeDefaults(Object.hasOwn(defaults,key) ? defaults[key] : undefined, Object.hasOwn(local,key) ? local[key] : undefined)]));
+}
+
+function packageKey(entry) {
+  const source = typeof entry === "string" ? entry : entry?.source;
+  if (typeof source !== "string") throw new Error("Invalid Pi package entry");
+  const npm = /^npm:((?:@[^/]+\/)?[^@]+)(?:@.+)?$/.exec(source);
+  return npm ? "npm:" + npm[1] : source;
+}
+
+function mergePackages(defaults, local) {
+  const byName = new Map();
+  for (const entry of [...defaults, ...local]) byName.set(packageKey(entry), entry);
+  return [...byName.values()];
+}
+
+function reconcile(template, profile, local) {
+  const result = mergeDefaults(mergeDefaults(template, profile.settings), local);
+  result.packages = mergePackages([...template.packages, ...profile.packages], local.packages ?? []);
+  return result;
+}
+
+function mergeLsp(defaults, local) {
+  const result = mergeDefaults(defaults, local);
+  const servers = new Map(defaults.servers.map(s => [s.id, s]));
+  for (const s of local.servers ?? []) {
+    if (!plain(s) || typeof s.id !== "string") throw new Error("Invalid local LSP server");
+    servers.set(s.id, s);
+  }
+  result.servers = [...servers.values()];
+  return result;
+}
+
+export { reconcile, mergeLsp };
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const normalize = p => process.platform === "win32" ? path.normalize(p).toLowerCase() : path.normalize(p);
+function readObject(file) {
+  const value = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  if (!plain(value)) throw new Error("Expected a JSON object: " + file);
+  return value;
+}
+function lstat(file) {
+  try { return fs.lstatSync(file); } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+function plan(file, source, update) {
+  const stat = lstat(file);
+  if (stat && !stat.isFile() && !stat.isSymbolicLink()) throw new Error("Not a file: " + file);
+  if (stat?.isSymbolicLink() && (!source || normalize(fs.realpathSync(file)) !== normalize(fs.realpathSync(source)))) {
+    throw new Error("Refusing to replace an unrelated symlink: " + file);
+  }
+  const local = stat ? readObject(file) : {};
+  const desired = update(local);
+  return { file, stat, local, desired, changed: !stat || stat.isSymbolicLink() || !isDeepStrictEqual(local, desired) };
+}
+function apply(item) {
+  if (!item.changed) return;
+  const { file, stat, desired } = item;
+  const nonce = randomUUID();
+  const temp = file + ".envcross-" + nonce + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(desired, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+  try {
+    if (stat) {
+      const backupDir = path.join(path.dirname(file), "envcross-backups");
+      fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+      if (!fs.lstatSync(backupDir).isDirectory() || fs.lstatSync(backupDir).isSymbolicLink()) throw new Error("Unsafe backup directory");
+      const backup = path.join(backupDir, path.basename(file) + "." + nonce + ".bak");
+      fs.writeFileSync(backup, fs.readFileSync(file), { mode: 0o600, flag: "wx" });
+      console.log("Backup: " + backup);
+    }
+    // Rename replaces the entry, not the linked target. If it fails, the old entry stays.
+    fs.renameSync(temp, file);
+    console.log("Applied: " + file);
+  } finally {
+    if (lstat(temp)) fs.unlinkSync(temp);
+  }
+}
+function main() {
+  const args = process.argv.slice(2);
+  if (args.some(arg => arg !== "--dry-run")) throw new Error("Only --dry-run is supported");
+  const dryRun = args.includes("--dry-run");
+  const agent = path.resolve(homedir(), ".pi", "agent");
+  if (process.env.PI_CODING_AGENT_DIR && normalize(path.resolve(process.env.PI_CODING_AGENT_DIR)) !== normalize(agent)) {
+    throw new Error("PI_CODING_AGENT_DIR differs from the dotfiles installer target; refusing to apply.");
+  }
+  const repo = normalize(fs.realpathSync(path.resolve(here, "../..")));
+  // Reject an agent directory redirected into the Git tree, including an ancestor junction.
+  let ancestor = agent;
+  while (!lstat(ancestor)) ancestor = path.dirname(ancestor);
+  const resolvedAgent = normalize(path.resolve(fs.realpathSync(ancestor), path.relative(ancestor, agent)));
+  const relative = path.relative(repo, resolvedAgent);
+  if (!relative || (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative))) {
+    throw new Error("Agent directory resolves inside dotfiles; refusing to write runtime files there.");
+  }
+  const templatePath = path.join(here, "agent", "settings.json");
+  const template = readObject(templatePath);
+  const profile = readObject(path.join(here, "engineering-profile.json"));
+  const plans = [
+    plan(path.join(agent, "settings.json"), templatePath, local => reconcile(template, profile, local)),
+    plan(path.join(agent, "usage.json"), null, local => mergeDefaults(profile.usage, local)),
+    plan(path.join(agent, "lsp.json"), null, local => mergeLsp(profile.lsp, local)),
+  ];
+  if (!dryRun) fs.mkdirSync(agent, { recursive: true, mode: 0o700 });
+  for (const item of plans) {
+    if (dryRun) console.log((item.changed ? "Would update: " : "Unchanged: ") + item.file);
+    else apply(item);
+  }
+  console.log("Configured package sources: " + plans[0].desired.packages.map(packageKey).join(", "));
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(); } catch (error) { console.error("Pi profile: " + error.message); process.exitCode = 1; }
+}
