@@ -1,12 +1,15 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, relative, isAbsolute, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import graphUpdate from "./graph-update.ts";
 import safeProgramLookup from "./safe-program-lookup.ts";
-import { collectSecrets, guardSecrets, redact } from "./secret-guard.ts";
-import { reviewSecurity } from "./security-review.ts";
+import { reviewCommits } from "./lib/commit-review.ts";
+import { type Notify, warnOnEdits } from "./lib/edit-warnings.ts";
+import { isInside, openedPath } from "./lib/secret-files.ts";
+import { collectSecrets, redact } from "./lib/secret-values.ts";
+import { guardSecrets } from "./secret-guard.ts";
 import sharedMemory from "./shared-memory.ts";
 import watchPr from "./watch-pr.ts";
 
@@ -21,7 +24,7 @@ import watchPr from "./watch-pr.ts";
 safeProgramLookup();
 
 const chainLimit = 20_000; // Leaves time for the redaction before Desktop gives up after 30 seconds.
-const ownFolder = dirname(fileURLToPath(import.meta.url));
+const ownFolder = openedPath("", dirname(fileURLToPath(import.meta.url)));
 const launcher = join(homedir(), ".pi", "agent", "bin", "pi-launcher.js");
 const cliNames: Record<string, string> = { Bash: "bash", Edit: "edit", Write: "write", Task: "subagent" };
 type Handler = (event: any, ctx: ExtensionContext) => any;
@@ -43,14 +46,16 @@ export default function (pi: ExtensionAPI) {
   sharedMemory(cli);
   graphUpdate(cli);
   watchPr(cli);
-  reviewSecurity(cli, {
+  const notify: Notify = (ctx, message, level) => { try { ctx.ui.notify(message, level); } catch { /* The handler already ended. */ } };
+  reviewCommits(cli, {
     pi: ["node", launcher],
     wholeSession: true,
     model: () => undefined, // Desktop's provider names differ; the CLI's default model reviews.
     deliver: report => { reports.push(report); },
     track: running => { check = Promise.all([check, running]); },
-    notify: (ctx, message, level) => { try { ctx.ui.notify(message, level); } catch { /* The handler already ended. */ } },
+    notify,
   });
+  warnOnEdits(cli, notify);
   results.push(event => {
     const text = reports.splice(0).join("\n\n");
     return text ? { content: [...event.content, { type: "text", text }] } : undefined;
@@ -87,7 +92,7 @@ export default function (pi: ExtensionAPI) {
     if (event.toolName !== "Edit" && event.toolName !== "Write") return;
     try {
       const paths = pathsIn(event.input);
-      if (paths.length > 0 && !paths.some(path => isInside(ownFolder, resolve(ctx.cwd, plainPath(path))))) return;
+      if (paths.length > 0 && !paths.some(path => isInside(ownFolder, openedPath(ctx.cwd, path)))) return;
     } catch { /* Block what cannot be checked. */ }
     return { block: true, reason: "These files are PI-Desktop's own safety checks. Ask the user to change them, or use the Pi CLI, which asks first." };
   });
@@ -115,7 +120,7 @@ function asCli(event: any) {
 async function finishBy(end: number, work: () => any) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([work(), new Promise<undefined>(done => { timer = setTimeout(done, Math.max(0, end - Date.now())); })]);
+    return await Promise.race([work(), new Promise<undefined>(done => { timer = setTimeout(() => done(undefined), Math.max(0, end - Date.now())); })]);
   } catch {
     return undefined;
   } finally {
@@ -128,20 +133,7 @@ function pathsIn(value: unknown, key = ""): string[] {
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, item]) => pathsIn(item, Array.isArray(value) ? key : name)) : [];
 }
 
-function plainPath(path: string) {
-  const plain = path.trim().replace(/^@/, "");
-  if (/^file:/i.test(plain)) return fileURLToPath(plain);
-  return plain.replace(/^~(?=$|[\\/])/, homedir());
-}
-
 function newTexts(value: unknown, key = ""): string[] {
   if (typeof value === "string") return /^(old|find|path|op|type|kind|anchor)/i.test(key) ? [] : [value];
   return value && typeof value === "object" ? Object.entries(value).flatMap(([name, item]) => newTexts(item, Array.isArray(value) ? key : name)) : [];
-}
-
-function isInside(folder: string, target: string) {
-  let existing = target;
-  while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
-  const path = relative(realpathSync.native(folder), join(realpathSync.native(existing), relative(existing, target)));
-  return path === "" || !path.startsWith("..") && !isAbsolute(path);
 }

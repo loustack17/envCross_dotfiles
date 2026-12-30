@@ -101,10 +101,14 @@ class PiConfigTest(unittest.TestCase):
         parent = (PI / "agent" / "extensions" / "guard-subagents.ts").read_text(encoding="utf-8")
         self.assertIn("registerRequiredChildExtensions", parent)
         self.assertIn("requireForAllRunners: true", parent)
-        for name in ("guard-subagents.ts", "subagent/child-guard.ts", "security-review.ts", "shared-memory.ts", "safe-program-lookup.ts", "secret-guard.ts", "watch-pr.ts"):
-            self.assertTrue((PI / "agent" / "extensions" / name).is_file())
-            linux = (ROOT / "install.sh").read_text(encoding="utf-8")
-            windows = (ROOT / "install.nu").read_text(encoding="utf-8")
+        linux = (ROOT / "install.sh").read_text(encoding="utf-8")
+        windows = (ROOT / "install.nu").read_text(encoding="utf-8")
+        # desktop.ts is loaded by PI-Desktop from this folder, not linked into the CLI.
+        names = {path.stem for path in (PI / "agent" / "extensions").glob("*.ts")} - {"desktop"}
+        self.assertEqual(set(re.search(r"for pi_extension in ([^;]+);", linux)[1].split()), names)
+        self.assertEqual(set(re.search(r"let pi_extensions = \[([^\]]+)\]", windows)[1].replace('"', "").replace(".ts", "").split()), names)
+        for name in ("lib", "subagent/child-guard.ts"):
+            self.assertTrue((PI / "agent" / "extensions" / name).exists())
             self.assertIn(f"$pi_agent/extensions/{name}", linux)
             self.assertIn(" ".join(f'"{part}"' for part in ("extensions", *name.split("/"))), windows)
 

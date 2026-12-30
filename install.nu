@@ -877,19 +877,14 @@ def main [
         let pi_targets = [
             {src: $shared_agents, dest: ($pi_home | path join "AGENTS.md"), is_file: true, name: "Pi shared rules"}
             {src: ($pi_agent | path join "APPEND_SYSTEM.md"), dest: ($pi_home | path join "APPEND_SYSTEM.md"), is_file: true, name: "Pi CLI delegation"}
-            {src: ($pi_agent | path join "extensions" "graph-update.ts"), dest: ($pi_home | path join "extensions" "graph-update.ts"), is_file: true, name: "Pi Graph update hook"}
-            {src: ($pi_agent | path join "extensions" "lsp-config-dir.ts"), dest: ($pi_home | path join "extensions" "lsp-config-dir.ts"), is_file: true, name: "Pi LSP config location"}
-            {src: ($pi_agent | path join "extensions" "guard-subagents.ts"), dest: ($pi_home | path join "extensions" "guard-subagents.ts"), is_file: true, name: "Pi subagent approvals"}
-            {src: ($pi_agent | path join "extensions" "security-review.ts"), dest: ($pi_home | path join "extensions" "security-review.ts"), is_file: true, name: "Pi security review"}
-            {src: ($pi_agent | path join "extensions" "shared-memory.ts"), dest: ($pi_home | path join "extensions" "shared-memory.ts"), is_file: true, name: "Pi shared memory"}
-            {src: ($pi_agent | path join "extensions" "safe-program-lookup.ts"), dest: ($pi_home | path join "extensions" "safe-program-lookup.ts"), is_file: true, name: "Pi safe program lookup"}
-            {src: ($pi_agent | path join "extensions" "secret-guard.ts"), dest: ($pi_home | path join "extensions" "secret-guard.ts"), is_file: true, name: "Pi secret guard"}
-            {src: ($pi_agent | path join "extensions" "watch-pr.ts"), dest: ($pi_home | path join "extensions" "watch-pr.ts"), is_file: true, name: "Pi pull request watcher"}
             {src: ($pi_agent | path join "extensions" "subagent" "child-guard.ts"), dest: ($pi_home | path join "extensions" "subagent" "child-guard.ts"), is_file: true, name: "Pi subagent guard"}
             {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
             {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
         ]
         $targets ++= (existing_targets $pi_targets)
+        let pi_extensions = ["graph-update.ts" "lsp-config-dir.ts" "guard-subagents.ts" "security-review.ts" "shared-memory.ts" "safe-program-lookup.ts" "secret-guard.ts" "watch-pr.ts"]
+        $targets ++= (existing_targets ($pi_extensions | each {|file| {src: ($pi_agent | path join "extensions" $file), dest: ($pi_home | path join "extensions" $file), is_file: true, name: $"Pi extension ($file)"} }))
+        $targets ++= (existing_targets [{src: ($pi_agent | path join "extensions" "lib"), dest: ($pi_home | path join "extensions" "lib"), is_file: false, name: "Pi extension modules"}])
         for item in [
             {src: $pi_agents, dest: ($pi_home | path join "agents"), is_file: false, name: "Pi CLI agents"}
             {src: $pi_agents, dest: ($agents_home | path join "subagents"), is_file: false, name: "Pi Desktop subagents"}
@@ -1112,7 +1107,7 @@ def main [
             if not $no_install {
                 let force_args = if $force_install { ["--force"] } else { [] }
                 try {
-                    ^node ($ai_root | path join ".pi" "install-language-servers.mjs") ...$profile_args ...$force_args
+                    ^node ($ai_root | path join ".pi" "install-runtimes.mjs") ...$profile_args ...$force_args
                 } catch {
                     log_warn "Some Pi language servers could not be installed"
                 }

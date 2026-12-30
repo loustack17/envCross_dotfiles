@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { collectSecrets, guardSecrets, mcpSecrets, namedSecretFile, redact } from "./agent/extensions/secret-guard.ts";
+import { pathToFileURL } from "node:url";
+import { namedSecretFile } from "./agent/extensions/lib/secret-files.ts";
+import { collectSecrets, mcpSecrets, redact } from "./agent/extensions/lib/secret-values.ts";
+import { guardSecrets } from "./agent/extensions/secret-guard.ts";
 
 const secret = "s3cr3t-Value/9+xyz";
 
@@ -22,12 +25,12 @@ async function project(run) {
 
 test("commands that name a secret file are found", () => {
   for (const command of ["cat .env", "cat api/.env.local", "head -1 ./.ENV", "cat .e*", "cat .en?", "cat .[e]nv", "f=.env; cat $f", "git show HEAD:.env", "git show HEAD:api/.env",
-    "grep KEY prod.env", "cat .e'n'v", "cat .e\\nv", "python -c \"print(open('.env').read())\"", "Get-Content .\\.env", "type C:\\app\\.env", "docker run --env-file=.env x", "cat ~/.pi/agent/auth.json", "cat ~/.ssh/id_ed25519", "cat {.env,x}", "cat<.env", "cat ~/.ssh/id_*", "cat *.pem", "cat server.key", "cat .n*rc", "cat i?_rsa", "cat ~/.config/mcp/mcp.json", "cat ~/.agents/servers/x.json", 'cat "C:\\Users\\me\\.config\\mcp\\mcp.json"', "cat C:\\Users\\me\\.agents\\servers\\x.json", 'cd "$APPDATA/ms-365-mcp-server" && cat *', "cat ~/.ssh/config"]) {
+    "grep KEY prod.env", "cat .e'n'v", "cat .e\\nv", "python -c \"print(open('.env').read())\"", "Get-Content .\\.env", "type C:\\app\\.env", "docker run --env-file=.env x", "cat ~/.pi/agent/auth.json", "cat ~/.ssh/id_ed25519", "cat {.env,x}", "cat<.env", "cat ~/.ssh/id_*", "cat *.pem", "cat server.key", "cat .n*rc", "cat i?_rsa", "cat ~/.config/mcp/mcp.json", "cat ~/.agents/servers/x.json", 'cat "C:\\Users\\me\\.config\\mcp\\mcp.json"', "cat C:\\Users\\me\\.agents\\servers\\x.json", 'cd "$APPDATA/ms-365-mcp-server" && cat *', "cat ~/.ssh/config", "cat ~/.s?h/config", "cat ~/.s\\sh/config", "cd ~/.config && cat mcp/mcp.json"]) {
     assert.ok(namedSecretFile(command), command);
   }
 });
 test("ordinary commands are left alone", () => {
-  for (const command of ["cat .env.example", "node -e 'console.log(process.env.HOME)'", "grep -r import.meta.env src", "ls .github", "cat .gitignore", "ls .g*", "npm test", "git diff", "env | sort", "python -m venv .venv", "rg environment", "cat *.json", "ls *", "rm -f *.log", "cat src/*.ts", "cat key.ts", "ls node_modules/@softeria/ms-365-mcp-server/dist", "cat src/.sshrc.md"]) {
+  for (const command of ["cat .env.example", "node -e 'console.log(process.env.HOME)'", "grep -r import.meta.env src", "ls .github", "cat .gitignore", "cat .gith*", "npm test", "git diff", "env | sort", "python -m venv .venv", "rg environment", "cat *.json", "ls *", "rm -f *.log", "cat src/*.ts", "cat key.ts", "ls node_modules/@softeria/ms-365-mcp-server/dist", "cat src/.sshrc.md"]) {
     assert.equal(namedSecretFile(command), undefined, command);
   }
 });
@@ -55,7 +58,13 @@ test("weak passwords and ordinary words do not garble other files", async () => 
     guardSecrets({ on: (name, handler) => { handlers[name] = handler; } });
     const readTool = path => handlers.tool_call({ toolName: "read", input: { path } }, { cwd: root, hasUI: false });
     for (const path of ["~/.config/mcp/mcp.json", join(homedir(), ".agents", "servers", "x.json"), "~/AppData/Roaming/ms-365-mcp-server/x"]) assert.equal((await readTool(path)).block, true, path);
+    assert.equal((await readTool(pathToFileURL(join(homedir(), ".ssh", "config")).href)).block, true);
+    assert.equal((await readTool("@~/.ssh/config")).block, true);
     assert.equal(await readTool("a.yml"), undefined);
+    const search = path => handlers.tool_call({ toolName: "grep", input: { pattern: "x", path } }, { cwd: root, hasUI: false });
+    assert.equal((await search("~")).block, true);
+    assert.equal(await search(undefined), undefined);
+    assert.equal((await handlers.tool_call({ toolName: "x", input: { command: "ls a", path: "~/.ssh/config" } }, { cwd: root, hasUI: false })).block, true);
     const write = (toolName, input) => handlers.tool_call({ toolName, input }, { cwd: root, hasUI: false });
     writeFileSync(join(root, "a.yml"), "x");
     assert.equal((await write("write", { path: "a.yml", content: "image: [secret removed]:16" })).block, true);

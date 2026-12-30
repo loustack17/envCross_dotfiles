@@ -21,6 +21,7 @@ const parameters = {
   additionalProperties: false,
 };
 
+interface Params { pr: number; repo?: string; minutes?: number }
 interface Check { name?: string; context?: string; status?: string; state?: string; conclusion?: string; detailsUrl?: string; targetUrl?: string }
 interface Comment { id: string; author?: { login?: string }; authorAssociation?: string; body?: string; state?: string; where?: string }
 interface PullRequest {
@@ -51,37 +52,23 @@ export default function (pi: ExtensionAPI) {
     label: "Watch pull request",
     description: "Wait until a GitHub pull request needs attention, then report failed checks with their log, merge conflicts, reviews and comments. After a call has reported something, the next call waits for a change. Use it after pushing to a pull request, instead of polling with gh. For a failure, find the root cause, fix it, test, and push as the user allows; then call it again. Read-only: never merge, and never enable auto-merge.",
     parameters: parameters as any,
-    async execute(_id: string, params: { pr: number; repo?: string; minutes?: number }, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: { cwd: string }) {
-      if (!Number.isInteger(params.pr) || params.pr < 1) throw new Error("pr must be a pull request number.");
-      if (params.repo !== undefined && !/^[\w.-]+\/[\w.-]+$/.test(params.repo)) throw new Error("repo must be owner/name.");
-      const repo = params.repo ? ["--repo", params.repo] : [];
-      const run = async (args: string[]) => {
-        const result = await pi.exec("gh", args, { cwd: ctx.cwd, timeout: 30_000, signal });
-        if (result.code !== 0) throw new Error((result.stderr || result.stdout || "gh failed").trim().slice(-400));
-        return result.stdout;
-      };
-      const gh = (args: string[]) => run([...args, ...repo]);
-      const inlineComments = async (): Promise<Comment[]> => {
-        const path = `repos/${params.repo ?? "{owner}/{repo}"}/pulls/${params.pr}/comments?per_page=100&sort=created&direction=desc`;
-        const items = JSON.parse(await run(["api", "--method", "GET", path])) as any[];
-        return items.reverse().map(item => ({ id: `inline-${item.id}`, author: item.user, authorAssociation: item.author_association, body: item.body, state: "Comment on code", where: `${item.path}:${item.line ?? "outdated"}` }));
-      };
-
+    async execute(_id: string, params: Params, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: { cwd: string }) {
+      const github = githubReader(pi, params, ctx.cwd, signal);
       const key = `${params.repo ?? ctx.cwd}#${params.pr}`;
       const minutes = Math.min(Math.max(params.minutes ?? 20, 0), maxMinutes);
       const deadline = Date.now() + minutes * 60_000;
       for (;;) {
-        const pr = JSON.parse(await gh(["pr", "view", String(params.pr), "--json", fields])) as PullRequest;
+        const pr = await github.pullRequest();
         const head = `${key}@${pr.headRefOid}`;
         if (!headSeen.has(head)) headSeen.set(head, Date.now());
-        const current = news(pr, await inlineComments(), pr.statusCheckRollup.length === 0 && Date.now() - headSeen.get(head)! < checksAppearWithin);
+        const checksMayAppear = pr.statusCheckRollup.length === 0 && Date.now() - headSeen.get(head)! < checksAppearWithin;
+        const current = news(pr, await github.inlineComments(), checksMayAppear);
         const before = reported.get(key);
         const fresh = current.feedback.filter(item => !before?.feedback.has(item.id));
         const changed = fresh.length > 0 || current.settled && before?.fingerprint !== current.fingerprint;
-        const timedOut = Date.now() + pollSeconds * 1000 > deadline;
-        if (changed || timedOut) {
+        if (changed || Date.now() + pollSeconds * 1000 > deadline) {
           reported.set(key, { fingerprint: current.fingerprint, feedback: new Set(current.feedback.map(item => item.id)) });
-          const text = await report(pr, current, fresh, changed, gh);
+          const text = await report(pr, current, fresh, changed, github.failedLog);
           return { content: [{ type: "text" as const, text }], details: { state: pr.state, failures: current.failures.map(checkName), pending: current.pending.length } };
         }
         await pause(pollSeconds * 1000, signal);
@@ -90,7 +77,29 @@ export default function (pi: ExtensionAPI) {
   });
 }
 
-async function report(pr: PullRequest, { failures, pending }: ReturnType<typeof news>, feedback: Comment[], changed: boolean, gh: (args: string[]) => Promise<string>) {
+function githubReader(pi: ExtensionAPI, { pr, repo }: Params, cwd: string, signal: AbortSignal | undefined) {
+  if (!Number.isInteger(pr) || pr < 1) throw new Error("pr must be a pull request number.");
+  if (repo !== undefined && !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("repo must be owner/name.");
+  const repoArgs = repo ? ["--repo", repo] : [];
+  const gh = async (...args: string[]) => {
+    const result = await pi.exec("gh", args, { cwd, timeout: 30_000, signal });
+    if (result.code !== 0) throw new Error((result.stderr || result.stdout || "gh failed").trim().slice(-400));
+    return result.stdout;
+  };
+  return {
+    pullRequest: async (): Promise<PullRequest> => JSON.parse(await gh("pr", "view", String(pr), "--json", fields, ...repoArgs)),
+    failedLog: (run: string) => gh("run", "view", run, "--log-failed", ...repoArgs),
+    async inlineComments(): Promise<Comment[]> {
+      const newestFirst = JSON.parse(await gh("api", "--method", "GET", `repos/${repo ?? "{owner}/{repo}"}/pulls/${pr}/comments?per_page=100&sort=created&direction=desc`)) as any[];
+      return newestFirst.reverse().map(item => ({
+        id: `inline-${item.id}`, author: item.user, authorAssociation: item.author_association, body: item.body,
+        state: "Comment on code", where: `${item.path}:${item.line ?? "outdated"}`,
+      }));
+    },
+  };
+}
+
+async function report(pr: PullRequest, { failures, pending }: ReturnType<typeof news>, feedback: Comment[], changed: boolean, failedLog: (run: string) => Promise<string>) {
   const lines = [
     `PR ${pr.number} ${pr.state}${pr.isDraft ? " (draft)" : ""}: ${pr.url}`,
     `Checks: ${pr.statusCheckRollup.length} total, ${failures.length} failed, ${pending.length} pending. Merge conflict: ${pr.mergeable === "CONFLICTING" ? "yes" : pr.mergeable === "MERGEABLE" ? "no" : "unknown"}. Review: ${pr.reviewDecision || "none"}.`,
@@ -106,7 +115,7 @@ async function report(pr: PullRequest, { failures, pending }: ReturnType<typeof 
   }
   for (const run of runs) {
     try {
-      outside.push(`Failed log of run ${run} (end):\n${(await gh(["run", "view", run, "--log-failed"])).slice(-maxLogLength)}`);
+      outside.push(`Failed log of run ${run} (end):\n${(await failedLog(run)).slice(-maxLogLength)}`);
     } catch (error) {
       lines.push(`The log of run ${run} is not available yet: ${(error as Error).message}`);
     }

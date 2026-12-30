@@ -1004,17 +1004,13 @@ step_symlink_configs() {
         local pi_agent="$pi_root/agent"
         local pi_home="$HOME/.pi/agent"
         local pi_shared_agents="$pi_agent/agents"
-        local pi_dest pi_server pi_source
+        local pi_dest pi_extension pi_server pi_source
         create_file_link "$shared_agents" "$pi_home/AGENTS.md" "pi-shared-rules" || return 1
         create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
-        create_file_link "$pi_agent/extensions/graph-update.ts" "$pi_home/extensions/graph-update.ts" "pi-graph-update" || return 1
-        create_file_link "$pi_agent/extensions/lsp-config-dir.ts" "$pi_home/extensions/lsp-config-dir.ts" "pi-lsp-config-dir" || return 1
-        create_file_link "$pi_agent/extensions/guard-subagents.ts" "$pi_home/extensions/guard-subagents.ts" "pi-subagent-approvals" || return 1
-        create_file_link "$pi_agent/extensions/security-review.ts" "$pi_home/extensions/security-review.ts" "pi-security-review" || return 1
-        create_file_link "$pi_agent/extensions/shared-memory.ts" "$pi_home/extensions/shared-memory.ts" "pi-shared-memory" || return 1
-        create_file_link "$pi_agent/extensions/safe-program-lookup.ts" "$pi_home/extensions/safe-program-lookup.ts" "pi-safe-program-lookup" || return 1
-        create_file_link "$pi_agent/extensions/secret-guard.ts" "$pi_home/extensions/secret-guard.ts" "pi-secret-guard" || return 1
-        create_file_link "$pi_agent/extensions/watch-pr.ts" "$pi_home/extensions/watch-pr.ts" "pi-watch-pr" || return 1
+        for pi_extension in graph-update lsp-config-dir guard-subagents security-review shared-memory safe-program-lookup secret-guard watch-pr; do
+            create_file_link "$pi_agent/extensions/$pi_extension.ts" "$pi_home/extensions/$pi_extension.ts" "pi-$pi_extension" || return 1
+        done
+        create_path_link "$pi_agent/extensions/lib" "$pi_home/extensions/lib" "pi-extension-modules" || return 1
         create_file_link "$pi_agent/extensions/subagent/child-guard.ts" "$pi_home/extensions/subagent/child-guard.ts" "pi-subagent-guard" || return 1
         create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
         create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1
@@ -1054,7 +1050,7 @@ step_symlink_configs() {
                 local lsp_args=()
                 [[ "$DRY_RUN" == "true" ]] && lsp_args+=(--dry-run)
                 [[ "$FORCE_INSTALL" == "true" ]] && lsp_args+=(--force)
-                node "$REPO_ROOT/ai-assistants/.pi/install-language-servers.mjs" "${lsp_args[@]}" || log_warn "Some Pi language servers could not be installed"
+                node "$REPO_ROOT/ai-assistants/.pi/install-runtimes.mjs" "${lsp_args[@]}" || log_warn "Some Pi language servers or the Outlook server could not be installed"
             fi
         else
             log_warn "Node.js is required to reconcile Pi settings; existing runtime settings retained"
