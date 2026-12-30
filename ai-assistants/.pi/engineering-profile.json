@@ -2,13 +2,69 @@
   "packages": [
     "npm:pi-antigravity@0.18.0",
     "npm:@patrick-lindemann/pi-usage@0.5.3",
+    "npm:pi-context-view@0.11.1",
     "npm:pi-lsp@0.1.9",
     "npm:pi-guard@1.6.0"
   ],
   "settings": {
     "guard": {
       "enabled": true,
+      "matchers": {
+        "bash": {
+          "param": "command",
+          "type": "bash"
+        },
+        "read": {
+          "param": "path",
+          "type": "glob"
+        },
+        "write": {
+          "param": "path",
+          "type": "glob"
+        },
+        "edit": {
+          "param": "path",
+          "type": "glob"
+        },
+        "grep": {
+          "param": "path",
+          "type": "glob"
+        },
+        "find": {
+          "param": "path",
+          "type": "glob"
+        },
+        "ls": {
+          "param": "path",
+          "type": "glob"
+        },
+        "mcp": {
+          "param": "tool",
+          "type": "glob"
+        }
+      },
       "rules": {
+        "bash": {
+          "dotnet build": "allow",
+          "dotnet test": "allow",
+          "go build": "allow",
+          "go test": "allow",
+          "go vet": "allow",
+          "npm test": "allow",
+          "npm run build": "allow",
+          "npm run lint": "allow",
+          "npm run test": "allow",
+          "npm run typecheck": "allow",
+          "pnpm test": "allow",
+          "pytest": "allow",
+          "python -m pytest": "allow",
+          "cargo check": "allow",
+          "cargo test": "allow"
+        },
+        "read": {
+          "**/.env.*": "ask",
+          "**/auth.json": "ask"
+        },
         "edit": {
           "*": "allow",
           "**/.env*": "ask",
@@ -22,11 +78,73 @@
           "**/auth.json": "ask"
         },
         "subagent": "allow",
+        "subagent_launch": "allow",
         "lsp_diagnostics": "allow",
         "lsp_hover": "allow",
         "lsp_definition": "allow",
         "lsp_references": "allow",
-        "lsp_symbols": "allow"
+        "lsp_symbols": "allow",
+        "subagent_agents": "allow",
+        "subagent_status": "allow",
+        "subagent_steer": "allow",
+        "subagent_resume": "allow",
+        "subagent_stop": "allow",
+        "subagent_wait": "allow",
+        "subagent_reply": "allow",
+        "contact_supervisor": "allow",
+        "mcp": {
+          "*": "ask",
+          "code-review-graph_build_or_update_graph_tool": "allow",
+          "code-review-graph_get_minimal_context_tool": "allow",
+          "code-review-graph_get_impact_radius_tool": "allow",
+          "code-review-graph_query_graph_tool": "allow",
+          "code-review-graph_get_review_context_tool": "allow",
+          "code-review-graph_semantic_search_nodes_tool": "allow",
+          "code-review-graph_list_graph_stats_tool": "allow",
+          "code-review-graph_get_docs_section_tool": "allow",
+          "code-review-graph_find_large_functions_tool": "allow",
+          "code-review-graph_list_flows_tool": "allow",
+          "code-review-graph_get_flow_tool": "allow",
+          "code-review-graph_get_affected_flows_tool": "allow",
+          "code-review-graph_list_communities_tool": "allow",
+          "code-review-graph_get_community_tool": "allow",
+          "code-review-graph_get_architecture_overview_tool": "allow",
+          "code-review-graph_detect_changes_tool": "allow",
+          "code-review-graph_get_wiki_page_tool": "allow",
+          "code-review-graph_get_hub_nodes_tool": "allow",
+          "code-review-graph_get_bridge_nodes_tool": "allow",
+          "code-review-graph_get_knowledge_gaps_tool": "allow",
+          "code-review-graph_get_surprising_connections_tool": "allow",
+          "code-review-graph_get_suggested_questions_tool": "allow",
+          "code-review-graph_traverse_graph_tool": "allow",
+          "code-review-graph_list_repos_tool": "allow",
+          "code-review-graph_cross_repo_search_tool": "allow"
+        },
+        "code-review-graph_build_or_update_graph_tool": "allow",
+        "code-review-graph_get_minimal_context_tool": "allow",
+        "code-review-graph_get_impact_radius_tool": "allow",
+        "code-review-graph_query_graph_tool": "allow",
+        "code-review-graph_get_review_context_tool": "allow",
+        "code-review-graph_semantic_search_nodes_tool": "allow",
+        "code-review-graph_list_graph_stats_tool": "allow",
+        "code-review-graph_get_docs_section_tool": "allow",
+        "code-review-graph_find_large_functions_tool": "allow",
+        "code-review-graph_list_flows_tool": "allow",
+        "code-review-graph_get_flow_tool": "allow",
+        "code-review-graph_get_affected_flows_tool": "allow",
+        "code-review-graph_list_communities_tool": "allow",
+        "code-review-graph_get_community_tool": "allow",
+        "code-review-graph_get_architecture_overview_tool": "allow",
+        "code-review-graph_detect_changes_tool": "allow",
+        "code-review-graph_get_wiki_page_tool": "allow",
+        "code-review-graph_get_hub_nodes_tool": "allow",
+        "code-review-graph_get_bridge_nodes_tool": "allow",
+        "code-review-graph_get_knowledge_gaps_tool": "allow",
+        "code-review-graph_get_surprising_connections_tool": "allow",
+        "code-review-graph_get_suggested_questions_tool": "allow",
+        "code-review-graph_traverse_graph_tool": "allow",
+        "code-review-graph_list_repos_tool": "allow",
+        "code-review-graph_cross_repo_search_tool": "allow"
       }
     }
   },
@@ -111,8 +229,10 @@
           "requirements.txt",
           ".git"
         ],
-        "bin": "pyright-langserver",
+        "bin": "node",
         "args": [
+          "{agentDir}/lsp-runtime/lsp-drive-letter.mjs",
+          "{agentDir}/lsp-runtime/node_modules/pyright/langserver.index.js",
           "--stdio"
         ],
         "cwd": "{root}",
@@ -137,8 +257,10 @@
           "jsconfig.json",
           "package.json"
         ],
-        "bin": "typescript-language-server",
+        "bin": "node",
         "args": [
+          "{agentDir}/lsp-runtime/lsp-drive-letter.mjs",
+          "{agentDir}/lsp-runtime/node_modules/typescript-language-server/lib/cli.mjs",
           "--stdio"
         ],
         "cwd": "{root}",

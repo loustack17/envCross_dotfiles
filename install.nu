@@ -878,6 +878,7 @@ def main [
             {src: $shared_agents, dest: ($pi_home | path join "AGENTS.md"), is_file: true, name: "Pi shared rules"}
             {src: ($pi_agent | path join "APPEND_SYSTEM.md"), dest: ($pi_home | path join "APPEND_SYSTEM.md"), is_file: true, name: "Pi CLI delegation"}
             {src: ($pi_agent | path join "extensions" "graph-update.ts"), dest: ($pi_home | path join "extensions" "graph-update.ts"), is_file: true, name: "Pi Graph update hook"}
+            {src: ($pi_agent | path join "extensions" "lsp-config-dir.ts"), dest: ($pi_home | path join "extensions" "lsp-config-dir.ts"), is_file: true, name: "Pi LSP config location"}
             {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
             {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
         ]
@@ -1100,6 +1101,14 @@ def main [
             print $result.stdout
             if $result.exit_code != 0 {
                 error make {msg: $"Pi profile reconciliation failed: ($result.stderr)"}
+            }
+            if not $no_install {
+                let force_args = if $force_install { ["--force"] } else { [] }
+                try {
+                    ^node ($ai_root | path join ".pi" "install-language-servers.mjs") ...$profile_args ...$force_args
+                } catch {
+                    log_warn "Some Pi language servers could not be installed"
+                }
             }
         }
     }

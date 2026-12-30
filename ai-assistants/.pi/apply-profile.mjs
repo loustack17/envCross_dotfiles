@@ -43,7 +43,13 @@ function mergeLsp(defaults, local) {
   return result;
 }
 
-export { reconcile, mergeLsp };
+// pi-lsp has no placeholder for the agent directory, and it cannot start .cmd files on Windows.
+function resolveAgentDir(lsp, agent) {
+  const dir = agent.replaceAll("\\", "/");
+  return { ...lsp, servers: lsp.servers.map(s => ({ ...s, args: s.args.map(arg => arg.replace("{agentDir}", dir)) })) };
+}
+
+export { reconcile, mergeLsp, resolveAgentDir };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const normalize = p => process.platform === "win32" ? path.normalize(p).toLowerCase() : path.normalize(p);
@@ -113,7 +119,7 @@ function main() {
   const plans = [
     plan(path.join(agent, "settings.json"), templatePath, local => reconcile(template, profile, local)),
     plan(path.join(agent, "usage.json"), null, local => mergeDefaults(profile.usage, local)),
-    plan(path.join(agent, "lsp.json"), null, local => mergeLsp(profile.lsp, local)),
+    plan(path.join(agent, "lsp.json"), null, local => mergeLsp(resolveAgentDir(profile.lsp, agent), local)),
   ];
   if (!dryRun) fs.mkdirSync(agent, { recursive: true, mode: 0o700 });
   for (const item of plans) {

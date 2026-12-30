@@ -1008,6 +1008,7 @@ step_symlink_configs() {
         create_file_link "$shared_agents" "$pi_home/AGENTS.md" "pi-shared-rules" || return 1
         create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
         create_file_link "$pi_agent/extensions/graph-update.ts" "$pi_home/extensions/graph-update.ts" "pi-graph-update" || return 1
+        create_file_link "$pi_agent/extensions/lsp-config-dir.ts" "$pi_home/extensions/lsp-config-dir.ts" "pi-lsp-config-dir" || return 1
         create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
         create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1
         for pi_dest in "$pi_home/agents" "$HOME/.agents/subagents"; do
@@ -1041,6 +1042,12 @@ step_symlink_configs() {
                 node "$REPO_ROOT/ai-assistants/.pi/apply-profile.mjs" --dry-run || return 1
             else
                 node "$REPO_ROOT/ai-assistants/.pi/apply-profile.mjs" || return 1
+            fi
+            if [[ "$NO_INSTALL" != "true" ]]; then
+                local lsp_args=()
+                [[ "$DRY_RUN" == "true" ]] && lsp_args+=(--dry-run)
+                [[ "$FORCE_INSTALL" == "true" ]] && lsp_args+=(--force)
+                node "$REPO_ROOT/ai-assistants/.pi/install-language-servers.mjs" "${lsp_args[@]}" || log_warn "Some Pi language servers could not be installed"
             fi
         else
             log_warn "Node.js is required to reconcile Pi settings; existing runtime settings retained"

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reconcile, mergeLsp } from "./apply-profile.mjs";
+import { reconcile, mergeLsp, resolveAgentDir } from "./apply-profile.mjs";
 
 const base = { packages: ["npm:base@1", { source: "npm:disabled@1", extensions: [] }], subagents: { agentOverrides: { fixer: { thinking: "medium", tools: ["edit"] } } } };
 const profile = { packages: ["npm:pi-antigravity@0.18.0", "npm:@patrick-lindemann/pi-usage@0.5.3"], settings: { guard: { enabled: true } } };
@@ -22,4 +22,8 @@ test("LSP keeps local overrides and avoids duplicate IDs", () => {
   const defaults = { version: 1, servers: [{ id: "csharp", enabled: true }, { id: "go", enabled: true }] };
   const local = { servers: [{ id: "csharp", enabled: false }, { id: "local", bin: "local" }] };
   assert.deepEqual(mergeLsp(defaults, local).servers, [local.servers[0], defaults.servers[1], local.servers[1]]);
+});
+test("LSP arguments point at the local agent directory with forward slashes", () => {
+  const lsp = { servers: [{ id: "py", args: ["{agentDir}/lsp-runtime/a.js", "--stdio"] }] };
+  assert.deepEqual(resolveAgentDir(lsp, "C:\\Users\\me\\.pi\\agent").servers[0].args, ["C:/Users/me/.pi/agent/lsp-runtime/a.js", "--stdio"]);
 });
