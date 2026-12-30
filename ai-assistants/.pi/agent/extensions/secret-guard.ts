@@ -1,0 +1,173 @@
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+
+// Keeps secret values away from the model. pi-guard covers the file tools, but it allows cat, grep and
+// similar commands on every file. This adds two layers for the shell:
+//   1. A command that names a secret file needs approval, or is blocked where nobody can be asked.
+//   2. Values from the project's secret files are removed from every tool result, however they were read.
+// These are guardrails. A program the agent runs can still send a secret over the network; only a
+// container, WSL or keeping secrets out of the project prevents that.
+const template = /\.(example|sample|template|dist|defaults?)$/i;
+const envFile = /^(\.env(\..+)?|.+\.env)$/i;
+const envProperty = /(^|\.)(process|meta|os|deno|bun)\.env(\.\w+)*$/i;
+const otherSecretFile = /^(auth\.json|\.npmrc|\.netrc|\.pypirc|id_(rsa|dsa|ecdsa|ed25519)|.+\.pem)$/i;
+const secretName = /(secret|token|passw|pwd|passphrase|credential|private|api_?key|access_?key|_key$|^key$|auth|dsn|connection_?string|webhook|salt)/i;
+const skippedFolders = new Set(["node_modules", ".git", ".venv", "venv", "dist", "build", "target", "bin", "obj", ".next", ".code-review-graph"]);
+const maxDepth = 5;
+const maxFolders = 3000;
+const minLength = 8;
+
+export function isSecretFile(name: string): boolean {
+  return !template.test(name) && !envProperty.test(name) && (envFile.test(name) || otherSecretFile.test(name));
+}
+
+/** The first secret file a shell command names, also as a wildcard such as ".e*". */
+export function namedSecretFile(command: string): string | undefined {
+  // Quotes and escapes inside a word do not change which file it names: .e"n"v, .e\nv.
+  const plain = command.replace(/["'`^]/g, "").replace(/\\(?=[^\\/]*$|[a-z]*v\b)/gi, "");
+  for (const text of [command, plain]) {
+    for (const word of text.split(/[\s"'`=:;,|&<>()\\/{}@]+/)) {
+      if (isSecretFile(word)) return word;
+      if (/^\.[^*?[\]]*[*?[]/.test(word) && couldMatchEnv(word)) return word;
+    }
+  }
+  return undefined;
+}
+
+function couldMatchEnv(glob: string): boolean {
+  const pattern = glob.replace(/[.+^$()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".").replace(/\[!/g, "[^");
+  try {
+    const matcher = new RegExp(`^${pattern}$`, "i");
+    return [".env", ".env.local", ".env.production", ".env.development"].some(name => matcher.test(name));
+  } catch {
+    return true;
+  }
+}
+
+// These only report names, so they may mention a secret file.
+const namesOnly = /^\s*(ls|test|\[|stat|git\s+(check-ignore|status|ls-files|rm\s+--cached))\s[^|&;<>`$()\n]*$/;
+
+/** Values worth hiding: named like a secret, or a long mix of letters and digits. */
+function secretsIn(text: string): string[] {
+  const found: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const [, name, raw] = /^\s*(?:export\s+)?([\w.-]+)\s*[=:]\s*(.*?)\s*$/.exec(line) ?? [];
+    if (!raw) continue;
+    const value = /^(["'])(.*?)\1/.exec(raw)?.[2] ?? raw.replace(/\s+#.*$/, "");
+    const password = /^[a-z][\w+.-]*:\/\/[^/\s:@]*:([^@\s]+)@/i.exec(value)?.[1];
+    if (password) found.push(password);
+    if (isSecretValue(name, value)) found.push(value);
+  }
+  return found;
+}
+
+function isSecretValue(name: string, value: string): boolean {
+  if (value.length < minLength || /^([a-z]:)?[\\/~]/i.test(value) || /^(true|false|\d+)$/i.test(value)) return false;
+  if (secretName.test(name)) return true;
+  return value.length >= 20 && !/[\s/]/.test(value) && /\d/.test(value) && /[a-z]/i.test(value);
+}
+
+function secretStrings(value: unknown): string[] {
+  if (typeof value === "string") return value.length >= 20 && !/[\s]|:\/\//.test(value) ? [value] : [];
+  return value && typeof value === "object" ? Object.values(value).flatMap(secretStrings) : [];
+}
+
+function secretFiles(root: string): string[] {
+  const files: string[] = [];
+  const queue: [string, number][] = [[root, 0]];
+  for (let visited = 0; queue.length && visited < maxFolders; visited++) {
+    const [folder, depth] = queue.shift()!;
+    let entries;
+    try {
+      entries = readdirSync(folder, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (depth < maxDepth && !skippedFolders.has(entry.name.toLowerCase())) queue.push([join(folder, entry.name), depth + 1]);
+      } else if (!template.test(entry.name) && envFile.test(entry.name)) files.push(join(folder, entry.name));
+    }
+  }
+  return files;
+}
+
+/** The checkout that contains the folder, or the folder itself. */
+function projectRoot(cwd: string): string {
+  for (let folder = resolve(cwd); ; folder = dirname(folder)) {
+    try {
+      statSync(join(folder, ".git"));
+      return folder;
+    } catch {
+      if (dirname(folder) === folder) return resolve(cwd);
+    }
+  }
+}
+
+export function collectSecrets(cwd: string): string[] {
+  const values: string[] = [];
+  // The working folder comes first: its checkout can be as large as a home folder kept in Git.
+  const folders = new Set([resolve(cwd), projectRoot(cwd)]);
+  for (const file of new Set([...folders].flatMap(secretFiles))) {
+    try {
+      values.push(...secretsIn(readFileSync(file, "utf8")));
+    } catch { /* The file disappeared or cannot be read. */ }
+  }
+  try {
+    values.push(...secretStrings(JSON.parse(readFileSync(join(homedir(), ".pi", "agent", "auth.json"), "utf8"))));
+  } catch { /* Pi has no saved sign-ins. */ }
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value && secretName.test(name) && isSecretValue(name, value)) values.push(value);
+  }
+  const forms = values.flatMap(value => {
+    const json = JSON.stringify(value).slice(1, -1);
+    return [value, json, JSON.stringify(json).slice(1, -1), encodeURIComponent(value),
+      Buffer.from(value).toString("base64").replace(/=+$/, ""), Buffer.from(value).toString("hex")];
+  });
+  // Longest first, so a secret that contains another one is removed whole.
+  return [...new Set(forms)].sort((a, b) => b.length - a.length);
+}
+
+export function redact<T>(value: T, secrets: string[]): T {
+  if (typeof value === "string") return secrets.reduce((text, secret) => text.includes(secret) ? text.split(secret).join("[secret removed]") : text, value as string) as T;
+  if (Array.isArray(value)) return value.map(item => redact(item, secrets)) as T;
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redact(item, secrets)])) as T;
+  }
+  return value;
+}
+
+/** With askUser off, a command that names a secret file is always blocked. */
+export function guardSecrets(pi: ExtensionAPI, askUser = true) {
+  pi.on("tool_call", async (event, ctx: ExtensionContext) => {
+    try {
+      const { command } = event.input as { command?: unknown };
+      if (typeof command !== "string" || namesOnly.test(command)) return;
+      const file = namedSecretFile(command);
+      if (!file) return;
+      const reason = `This command names the secret file ${file}. Work from .env.example or ask the user; do not try another way to read it.`;
+      if (!askUser || !ctx.hasUI) return { block: true, reason };
+      const allowed = await ctx.ui.confirm("Command uses a secret file", `${file} in:\n${command}\n\nKnown secret values are still removed from the output.`);
+      return allowed ? undefined : { block: true, reason };
+    } catch (error) {
+      return { block: true, reason: `The secret file check failed: ${(error as Error).message}` };
+    }
+  });
+  pi.on("tool_result", (event, ctx) => {
+    try {
+      const secrets = collectSecrets(ctx.cwd);
+      if (secrets.length === 0) return;
+      const content = redact(event.content, secrets);
+      const details = redact(event.details, secrets);
+      if (JSON.stringify([content, details]) !== JSON.stringify([event.content, event.details])) return { content, details } as any;
+    } catch (error) {
+      return { content: [{ type: "text" as const, text: `Output withheld: secrets could not be removed (${(error as Error).message}).` }], details: undefined, isError: true };
+    }
+  });
+}
+
+export default function (pi: ExtensionAPI) {
+  guardSecrets(pi);
+}

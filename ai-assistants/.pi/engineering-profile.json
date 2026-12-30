@@ -53,6 +53,7 @@
         "subagent_wait": "allow",
         "subagent_reply": "allow",
         "contact_supervisor": "allow",
+        "watch_pr": "allow",
         "mcp": "ask",
         "code-review-graph_build_or_update_graph_tool": "allow",
         "code-review-graph_get_minimal_context_tool": "allow",

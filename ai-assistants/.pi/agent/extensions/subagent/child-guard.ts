@@ -2,6 +2,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { guardSecrets } from "../secret-guard.ts";
 
 // Runs inside subagents only; guard-subagents.ts registers it. A background subagent runs in another
 // process, finds no shared UI, and so has every command that needs approval blocked.
@@ -62,11 +63,13 @@ export function rejectProjectRules(pi: ExtensionAPI) {
 export default async function (pi: ExtensionAPI) {
   rejectProjectRules(pi);
   const { default: guard } = await import(guardPath);
-  guard(new Proxy(pi, {
+  const asksInParent = new Proxy(pi, {
     get(target, key) {
       if (key !== "on") return Reflect.get(target, key, target);
       return (event: any, handler: any) => target.on(event, event !== "tool_call" ? handler
         : (call: any, ctx: ExtensionContext) => handler(call, askInParent(ctx, agentName(pi.getSessionName()))));
     },
-  }));
+  });
+  guard(asksInParent);
+  guardSecrets(asksInParent);
 }

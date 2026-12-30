@@ -1,6 +1,8 @@
 import json
 import pathlib
 import re
+import shutil
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -94,12 +96,29 @@ class PiConfigTest(unittest.TestCase):
         parent = (PI / "agent" / "extensions" / "guard-subagents.ts").read_text(encoding="utf-8")
         self.assertIn("registerRequiredChildExtensions", parent)
         self.assertIn("requireForAllRunners: true", parent)
-        for name in ("guard-subagents.ts", "subagent/child-guard.ts", "security-review.ts", "shared-memory.ts", "safe-program-lookup.ts"):
+        for name in ("guard-subagents.ts", "subagent/child-guard.ts", "security-review.ts", "shared-memory.ts", "safe-program-lookup.ts", "secret-guard.ts", "watch-pr.ts"):
             self.assertTrue((PI / "agent" / "extensions" / name).is_file())
             linux = (ROOT / "install.sh").read_text(encoding="utf-8")
             windows = (ROOT / "install.nu").read_text(encoding="utf-8")
             self.assertIn(f"$pi_agent/extensions/{name}", linux)
             self.assertIn(" ".join(f'"{part}"' for part in ("extensions", *name.split("/"))), windows)
+
+    def test_child_and_desktop_load_the_secret_guard(self):
+        extensions = PI / "agent" / "extensions"
+        self.assertIn("guardSecrets(asksInParent)", (extensions / "subagent" / "child-guard.ts").read_text(encoding="utf-8"))
+        manifest = json.loads((extensions / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["permissions"], ["agent.extension"])
+        for entry in (manifest["main"], *manifest["contributes"]["agentExtensions"]):
+            self.assertTrue((extensions / entry).is_file())
+
+    def test_extension_behaviour(self):
+        node = shutil.which("node")
+        version = subprocess.run([node, "--version"], capture_output=True, text=True).stdout if node else "v0.0"
+        if tuple(map(int, version.strip().lstrip("v").split(".")[:2])) < (22, 18):
+            self.skipTest("Node 22.18 or later is needed to run TypeScript directly")
+        tests = sorted(str(path) for path in PI.glob("*.test.mjs"))
+        result = subprocess.run([node, "--test", *tests], capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_skill_filters_are_scoped_to_synced_copies(self):
         settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))

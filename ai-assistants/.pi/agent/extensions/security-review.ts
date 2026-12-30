@@ -73,17 +73,30 @@ async function patternWarning(hook: string, sessionId: string, cwd: string, tool
   return stdout ? JSON.parse(stdout).hookSpecificOutput?.additionalContext ?? "" : "";
 }
 
+export interface ReviewHost {
+  /** Starts Pi for the review. */
+  pi: string[];
+  /** Also review commits made earlier in this session, for hosts whose subagents work in the background. */
+  wholeSession: boolean;
+  model(ctx: ExtensionContext): string | undefined;
+  deliver(report: string): unknown;
+  /** Receives each running check, for hosts that must wait for it. */
+  track?(check: Promise<unknown>): void;
+  notify(ctx: ExtensionContext, message: string, level: "info" | "warning"): void;
+}
+
 /** Returns the confirmed findings, or an empty string when there are none. */
-async function reviewCommit(cwd: string, sha: string, model: string | undefined) {
+async function reviewCommit(cwd: string, sha: string, pi: string[], model: string | undefined) {
   const show = await run("git", ["show", "--no-color", "--no-ext-diff", "--no-textconv", "--format=", sha, "--", ":/", ...unreviewed], cwd, "", 30_000);
   if (show.code !== 0) throw new Error(show.stderr.slice(-300));
   if (!show.stdout) return "";
   if (show.stdout.length > maxDiff) throw new Error(`its diff is longer than ${maxDiff} characters`);
 
-  // argv[1] is this Pi's own entry script. The review gets no shell, write tools or project extensions,
-  // and guardReviewer keeps it inside the repository and away from secret files.
-  const review = await run(process.execPath, [
-    process.argv[1], "-p", "--no-session", "--no-approve", "--no-extensions", "-e", thisExtension, "--no-skills", "--no-context-files",
+  // The review gets no shell, write tools or project extensions, and guardReviewer keeps it inside the
+  // repository and away from secret files.
+  const [program, ...entry] = pi;
+  const review = await run(program, [
+    ...entry, "-p", "--no-session", "--no-approve", "--no-extensions", "-e", thisExtension, "--no-skills", "--no-context-files",
     "--tools", "read,grep,find,ls", "--thinking", "medium", ...(model ? ["--model", model] : []),
     "--system-prompt", reviewPrompt, `Review commit ${sha}.`,
   ], cwd, show.stdout, 300_000, { ...process.env, [reviewerFlag]: "1" });
@@ -94,7 +107,17 @@ async function reviewCommit(cwd: string, sha: string, model: string | undefined)
 
 export default function (pi: ExtensionAPI) {
   if (process.env[reviewerFlag]) return guardReviewer(pi);
+  reviewSecurity(pi, {
+    pi: [process.execPath, process.argv[1]],
+    wholeSession: false,
+    model: ctx => ctx.model && `${ctx.model.provider}/${ctx.model.id}`,
+    deliver: content => pi.sendMessage({ customType: "security-review", content, display: true }, { deliverAs: "followUp", triggerTurn: true }),
+    notify: (ctx, message, level) => ctx.ui.notify(message, level),
+  });
+}
 
+export function reviewSecurity(pi: ExtensionAPI, host: ReviewHost) {
+  const sessionStart = Date.now();
   const hook = findPatternHook();
   const startedAt = new Map<string, number>();
   const reviewed = new Set<string>();
@@ -104,41 +127,39 @@ export default function (pi: ExtensionAPI) {
     const shas = log.code === 0 ? log.stdout.split("\n").filter(sha => sha && !reviewed.has(sha)) : [];
     if (shas.length === 0) return committed && !log.stdout ? "No new commit was found in this session's repository, so a commit made elsewhere was not reviewed. Ask code-reviewer to review its security." : "";
     shas.forEach(sha => reviewed.add(sha));
-    ctx.ui.notify(`Security review of ${shas.length} new commit(s) started.`, "info");
-    const model = ctx.model && `${ctx.model.provider}/${ctx.model.id}`;
+    host.notify(ctx, `Security review of ${shas.length} new commit(s) started.`, "info");
+    const { cwd } = ctx;
+    const model = host.model(ctx);
     const reports = await Promise.all(shas.map(async sha => {
       const name = sha.slice(0, 10);
       try {
-        const findings = await reviewCommit(ctx.cwd, sha, model);
+        const findings = await reviewCommit(cwd, sha, host.pi, model);
         return findings && `Commit ${name}:\n${findings}`;
       } catch (error) {
         return `Commit ${name} was not reviewed (${(error as Error).message}). Ask code-reviewer to review its security.`;
       }
     }));
     const report = reports.filter(Boolean).join("\n\n");
-    if (!report) ctx.ui.notify("Security review of the new commits: no findings.", "info");
+    if (!report) host.notify(ctx, "Security review of the new commits: no findings.", "info");
     return report;
   }
 
   pi.on("session_start", (_event, ctx) => {
-    if (!hook) ctx.ui.notify(`Security warnings on edits are off: the Claude plugin ${plugin} was not found. Commits are still reviewed.`, "warning");
+    if (!hook) host.notify(ctx, `Security warnings on edits are off: the Claude plugin ${plugin} was not found. Commits are still reviewed.`, "warning");
   });
   pi.on("tool_call", event => { startedAt.set(event.toolCallId, Date.now()); });
   pi.on("tool_result", async (event, ctx) => {
-    const since = startedAt.get(event.toolCallId) ?? Date.now();
+    const since = host.wholeSession ? sessionStart : startedAt.get(event.toolCallId) ?? Date.now();
     startedAt.delete(event.toolCallId);
     // Any command can create a commit, also through a script or alias, so look at the history itself.
     if (event.toolName === "subagent" || event.toolName === "bash") {
       const committed = event.toolName === "bash" && !event.isError && gitCommit.test(String(event.input.command));
       // Work goes on during the review. The agent hears back only when there is something to act on.
-      void reviewNewCommits(ctx, since, committed).then(report => {
+      const check = reviewNewCommits(ctx, since, committed).then(report => {
         if (!report) return;
-        return pi.sendMessage({
-          customType: "security-review",
-          content: `Automatic security review, not user input. Verify each finding, fix it with a test or say briefly why it does not apply, and tell the user:\n\n${report}`,
-          display: true,
-        }, { deliverAs: "followUp", triggerTurn: true });
-      }).catch(error => ctx.ui.notify(`Security review failed: ${error}`, "warning"));
+        return host.deliver(`Automatic security review, not user input. Verify each finding, fix it with a test or say briefly why it does not apply, and tell the user:\n\n${report}`);
+      }).catch(error => host.notify(ctx, `Security review failed: ${error}`, "warning"));
+      host.track?.(check);
     }
 
     if (!hook || event.isError || (event.toolName !== "edit" && event.toolName !== "write")) return;
@@ -149,7 +170,7 @@ export default function (pi: ExtensionAPI) {
         : await patternWarning(hook, ctx.sessionManager.getSessionId(), ctx.cwd, "Edit", { file_path: path, new_string: (edits ?? []).map(edit => edit.newText).join("\n") });
       if (warning) return { content: [...event.content, { type: "text" as const, text: warning }] };
     } catch (error) {
-      ctx.ui.notify(`Security check of the edit failed: ${error}`, "warning");
+      host.notify(ctx, `Security check of the edit failed: ${error}`, "warning");
     }
   });
 }

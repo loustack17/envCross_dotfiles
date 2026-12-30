@@ -1,0 +1,9 @@
+{
+  "id": "envcross.pi-guardrails",
+  "name": "envCross guardrails",
+  "version": "1.0.0",
+  "description": "Shared memory, secret protection, commit security review and pull request watching from the envCross dotfiles.",
+  "main": "desktop-main.cjs",
+  "permissions": ["agent.extension"],
+  "contributes": { "agentExtensions": ["desktop.ts"] }
+}

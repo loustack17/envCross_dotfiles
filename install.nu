@@ -883,6 +883,8 @@ def main [
             {src: ($pi_agent | path join "extensions" "security-review.ts"), dest: ($pi_home | path join "extensions" "security-review.ts"), is_file: true, name: "Pi security review"}
             {src: ($pi_agent | path join "extensions" "shared-memory.ts"), dest: ($pi_home | path join "extensions" "shared-memory.ts"), is_file: true, name: "Pi shared memory"}
             {src: ($pi_agent | path join "extensions" "safe-program-lookup.ts"), dest: ($pi_home | path join "extensions" "safe-program-lookup.ts"), is_file: true, name: "Pi safe program lookup"}
+            {src: ($pi_agent | path join "extensions" "secret-guard.ts"), dest: ($pi_home | path join "extensions" "secret-guard.ts"), is_file: true, name: "Pi secret guard"}
+            {src: ($pi_agent | path join "extensions" "watch-pr.ts"), dest: ($pi_home | path join "extensions" "watch-pr.ts"), is_file: true, name: "Pi pull request watcher"}
             {src: ($pi_agent | path join "extensions" "subagent" "child-guard.ts"), dest: ($pi_home | path join "extensions" "subagent" "child-guard.ts"), is_file: true, name: "Pi subagent guard"}
             {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
             {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
