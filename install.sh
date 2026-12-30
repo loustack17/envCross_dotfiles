@@ -857,6 +857,17 @@ step_install_tools() {
         fi
     fi
 
+    if should_process "pi" && [[ ${#ONLY_TOOLS[@]} -gt 0 ]] && { [[ "$FORCE_INSTALL" == "true" ]] || ! command -v pi &>/dev/null; }; then
+        if [[ "$DRY_RUN" == "true" ]]; then
+            log_dry "Would install Pi CLI 1.12.0 in $HOME/.local"
+        else
+            command -v npm &>/dev/null || { log_error "Node.js 22.19+ and npm are required for Pi"; return 1; }
+            node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 19) ? 0 : 1)' || return 1
+            npm install --global --ignore-scripts --prefix "$HOME/.local" @earendil-works/pi-coding-agent@1.12.0 || return 1
+            "$HOME/.local/bin/pi" --version || return 1
+        fi
+    fi
+
     if should_process "omp"; then
         install_tool "OMP Go language server" "gopls" "gopls" "false" || return 1
         install_tool "OMP Lua language server" "lua-language-server" "lua-language-server" "false" || return 1
@@ -993,6 +1004,39 @@ step_symlink_configs() {
         local zen_profile
         zen_profile="$(grep -m1 -E '^Default=.*/' "$zen_ini" | cut -d= -f2-)"
         [[ -n "$zen_profile" ]] && { create_path_link "$REPO_ROOT/chrome" "$HOME/.zen/$zen_profile/chrome" "zen-chrome" || return 1; }
+    fi
+
+    if should_process "pi" && { [[ ${#ONLY_TOOLS[@]} -gt 0 ]] || command -v pi &>/dev/null; }; then
+        local pi_root="$REPO_ROOT/ai-assistants/.pi"
+        local pi_agent="$pi_root/agent"
+        local pi_home="$HOME/.pi/agent"
+        local pi_shared_agents="$pi_agent/agents"
+        local pi_dest pi_server pi_source
+        create_file_link "$shared_agents" "$pi_home/AGENTS.md" "pi-shared-rules" || return 1
+        create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
+        create_file_link "$pi_agent/settings.json" "$pi_home/settings.json" "pi-cli-settings" || return 1
+        create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
+        create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1
+        for pi_dest in "$pi_home/agents" "$HOME/.agents/subagents"; do
+            if path_exists "$pi_dest" && ! link_resolves_to "$pi_dest" "$pi_shared_agents" &&
+                { [[ ! -d "$pi_dest" ]] || directory_has_entries "$pi_dest"; }; then
+                log_warn "Keeping existing $pi_dest; merge its agents into $pi_shared_agents before linking"
+            else
+                create_path_link "$pi_shared_agents" "$pi_dest" "pi-shared-agents" || return 1
+            fi
+        done
+        for pi_server in code-review-graph freehire; do
+            pi_source="$pi_root/servers/$pi_server.json"
+            pi_dest="$HOME/.agents/servers/$pi_server.json"
+            if path_exists "$pi_dest" && ! link_resolves_to "$pi_dest" "$pi_source"; then
+                log_warn "Keeping existing MCP definition $pi_dest; compare it with $pi_source before linking"
+            else
+                create_file_link "$pi_source" "$pi_dest" "pi-desktop-mcp-$pi_server" || return 1
+            fi
+        done
+        if ! path_exists "$HOME/.agents/skills"; then
+            create_path_link "$REPO_ROOT/ai-assistants/SKILLS" "$HOME/.agents/skills" "pi-shared-skills" || return 1
+        fi
     fi
 
     commit_transaction

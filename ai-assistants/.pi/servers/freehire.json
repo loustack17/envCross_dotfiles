@@ -1,0 +1,7 @@
+{
+  "id": "freehire",
+  "label": "Freehire",
+  "transport": "http",
+  "url": "https://freehire.me/api/v1/mcp",
+  "description": "Job discovery for explicit career-search tasks."
+}

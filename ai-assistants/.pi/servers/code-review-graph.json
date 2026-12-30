@@ -1,0 +1,13 @@
+{
+  "id": "code-review-graph",
+  "label": "Code Review Graph",
+  "transport": "stdio",
+  "command": "code-review-graph",
+  "args": [
+    "serve"
+  ],
+  "env": {
+    "PYTHONUTF8": "1"
+  },
+  "description": "Repository graph for targeted architecture, call paths and code review."
+}
