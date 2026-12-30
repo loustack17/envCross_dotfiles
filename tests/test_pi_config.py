@@ -87,6 +87,17 @@ class PiConfigTest(unittest.TestCase):
         for server in profile["lsp"]["servers"]:
             self.assertEqual(server["cwd"], "{agentDir}")
 
+    def test_every_subagent_loads_the_guard(self):
+        parent = (PI / "agent" / "extensions" / "guard-subagents.ts").read_text(encoding="utf-8")
+        self.assertIn("registerRequiredChildExtensions", parent)
+        self.assertIn("requireForAllRunners: true", parent)
+        for name in ("guard-subagents.ts", "subagent/child-guard.ts"):
+            self.assertTrue((PI / "agent" / "extensions" / name).is_file())
+            linux = (ROOT / "install.sh").read_text(encoding="utf-8")
+            windows = (ROOT / "install.nu").read_text(encoding="utf-8")
+            self.assertIn(f"$pi_agent/extensions/{name}", linux)
+            self.assertIn(" ".join(f'"{part}"' for part in ("extensions", *name.split("/"))), windows)
+
     def test_pdf_collision_filter_is_scoped_to_synced_copy(self):
         settings = json.loads((PI / "agent" / "settings.json").read_text(encoding="utf-8"))
         self.assertEqual(settings["skills"], ["!skills/synced/**/pdf/SKILL.md"])

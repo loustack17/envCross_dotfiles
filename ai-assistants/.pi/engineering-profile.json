@@ -24,13 +24,15 @@
           "*": "allow",
           "**/.env*": "ask",
           "**/*.pem": "ask",
-          "**/auth.json": "ask"
+          "**/auth.json": "ask",
+          "**/.pi/agent/settings.json": "ask"
         },
         "write": {
           "*": "allow",
           "**/.env*": "ask",
           "**/*.pem": "ask",
-          "**/auth.json": "ask"
+          "**/auth.json": "ask",
+          "**/.pi/agent/settings.json": "ask"
         },
         "subagent": "allow",
         "subagent_launch": "allow",

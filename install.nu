@@ -879,6 +879,8 @@ def main [
             {src: ($pi_agent | path join "APPEND_SYSTEM.md"), dest: ($pi_home | path join "APPEND_SYSTEM.md"), is_file: true, name: "Pi CLI delegation"}
             {src: ($pi_agent | path join "extensions" "graph-update.ts"), dest: ($pi_home | path join "extensions" "graph-update.ts"), is_file: true, name: "Pi Graph update hook"}
             {src: ($pi_agent | path join "extensions" "lsp-config-dir.ts"), dest: ($pi_home | path join "extensions" "lsp-config-dir.ts"), is_file: true, name: "Pi LSP config location"}
+            {src: ($pi_agent | path join "extensions" "guard-subagents.ts"), dest: ($pi_home | path join "extensions" "guard-subagents.ts"), is_file: true, name: "Pi subagent approvals"}
+            {src: ($pi_agent | path join "extensions" "subagent" "child-guard.ts"), dest: ($pi_home | path join "extensions" "subagent" "child-guard.ts"), is_file: true, name: "Pi subagent guard"}
             {src: ($pi_agent | path join "mcp.json"), dest: ($pi_home | path join "mcp.json"), is_file: true, name: "Pi CLI MCP"}
             {src: ($pi_agent | path join "extensions" "subagent" "config.json"), dest: ($pi_home | path join "extensions" "subagent" "config.json"), is_file: true, name: "Pi subagents settings"}
         ]

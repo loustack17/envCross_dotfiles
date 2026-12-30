@@ -1009,6 +1009,8 @@ step_symlink_configs() {
         create_file_link "$pi_agent/APPEND_SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "pi-cli-delegation" || return 1
         create_file_link "$pi_agent/extensions/graph-update.ts" "$pi_home/extensions/graph-update.ts" "pi-graph-update" || return 1
         create_file_link "$pi_agent/extensions/lsp-config-dir.ts" "$pi_home/extensions/lsp-config-dir.ts" "pi-lsp-config-dir" || return 1
+        create_file_link "$pi_agent/extensions/guard-subagents.ts" "$pi_home/extensions/guard-subagents.ts" "pi-subagent-approvals" || return 1
+        create_file_link "$pi_agent/extensions/subagent/child-guard.ts" "$pi_home/extensions/subagent/child-guard.ts" "pi-subagent-guard" || return 1
         create_file_link "$pi_agent/mcp.json" "$pi_home/mcp.json" "pi-cli-mcp" || return 1
         create_file_link "$pi_agent/extensions/subagent/config.json" "$pi_home/extensions/subagent/config.json" "pi-subagents-settings" || return 1
         for pi_dest in "$pi_home/agents" "$HOME/.agents/subagents"; do
