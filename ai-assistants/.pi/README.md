@@ -51,6 +51,43 @@ CLI agent overrides in `settings.json` translate the shared desktop tool names t
 
 `agent/extensions` is also a PI-Desktop plugin (`manifest.json`, entry `desktop.ts`), so Desktop runs the same memory, secret, commit review, graph and PR code. Load it once as a local plugin folder and approve `agent.extension`; do not use **Import pi extension**, which makes a copy that goes stale. Desktop differs: it does not run extensions inside its own subagents, it ignores a handler that fails or takes over 30 seconds, and it reviews with the CLI's default model.
 
+Outlook (both hosts) uses [Softeria's server](https://github.com/softeria/ms-365-mcp-server), pinned and limited to ten read tools and the `Mail.Read` and `Calendars.Read` permissions; it cannot send or change anything. Sign in once in your own terminal; the token cache is encrypted in `%APPDATA%\ms-365-mcp-server`. Its settings are environment variables because `cmd` splits arguments at `|`.
+
+Gmail and Google Calendar work in the CLI only. [Google's servers](https://developers.google.com/workspace/guides/configure-mcp-servers) need your own OAuth client, and PI-Desktop only supports servers that register one by themselves. Keep this in the private `~/.config/mcp/mcp.json`, never in this repository, then run `/mcp-auth gmail` and `/mcp-auth google-calendar`:
+
+```json
+{
+  "mcpServers": {
+    "gmail": {
+      "url": "https://gmailmcp.googleapis.com/mcp/v1",
+      "auth": "oauth",
+      "exposure": "deferred",
+      "oauth": {
+        "clientId": "<client id>",
+        "clientSecret": "<client secret>",
+        "redirectUri": "http://localhost:3118/callback",
+        "scope": "https://www.googleapis.com/auth/gmail.readonly",
+        "authorizationParams": { "access_type": "offline", "prompt": "consent" }
+      }
+    },
+    "google-calendar": {
+      "url": "https://calendarmcp.googleapis.com/mcp/v1",
+      "auth": "oauth",
+      "exposure": "deferred",
+      "oauth": {
+        "clientId": "<client id>",
+        "clientSecret": "<client secret>",
+        "redirectUri": "http://localhost:3118/callback",
+        "scope": "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/calendar.events.freebusy",
+        "authorizationParams": { "access_type": "offline", "prompt": "consent" }
+      }
+    }
+  }
+}
+```
+
+GitHub needs no server: the agent uses the signed-in `gh`.
+
 `security-review.ts` starts a read-only Pi review with the session's model after each new commit, in the background, and reports only findings. This costs tokens per commit. Lock files and secret files are left out, and the reviewer cannot read secret files or anything outside the working folder; these limits are fixed in the extension, so a project's own Pi settings cannot loosen them. It also shows the edit warnings of Claude Code's `security-guidance` plugin when that plugin is installed. Commits made outside the session's repository, or with a diff over 300,000 characters, are reported as not reviewed.
 
 The lightweight `graph-update.ts` hook coalesces successful direct edits and synchronous `subagent` work at `agent_end`, runs `code-review-graph update --skip-flows` only in checkouts with an existing `.code-review-graph` directory, and does not launch a model. It cannot observe arbitrary shell writes, all background children or separate Desktop/AGY native tools. For these, run the graph update explicitly before relying on results. The package settings apply to CLI only; Desktop uses its own runtime.

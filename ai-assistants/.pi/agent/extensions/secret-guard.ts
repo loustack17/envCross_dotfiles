@@ -118,6 +118,10 @@ export function collectSecrets(cwd: string): string[] {
   try {
     values.push(...secretStrings(JSON.parse(readFileSync(join(homedir(), ".pi", "agent", "auth.json"), "utf8"))));
   } catch { /* Pi has no saved sign-ins. */ }
+  try {
+    const { mcpServers } = JSON.parse(readFileSync(join(homedir(), ".config", "mcp", "mcp.json"), "utf8"));
+    values.push(...Object.values<any>(mcpServers).flatMap(server => secretStrings(server.oauth?.clientSecret)));
+  } catch { /* There are no private MCP servers. */ }
   for (const [name, value] of Object.entries(process.env)) {
     if (value && secretName.test(name) && isSecretValue(name, value)) values.push(value);
   }

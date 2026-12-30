@@ -83,7 +83,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", (event: any) => {
     const late = reports.splice(0).join("\n\n");
     const state = existsSync(launcher)
-      ? "Commits are reviewed automatically in this session. Findings appear in a tool result; do not start your own security review of a commit unless one says so."
+      ? "Commits are reviewed automatically in this session. Findings appear in a tool result; do not start your own security review of a commit unless one says so. After your last commit, run `git status` up to three times before you finish, until the review had time to report: each call waits for it."
       : "";
     return { systemPrompt: [event.systemPrompt, state, late].filter(Boolean).join("\n\n") };
   });

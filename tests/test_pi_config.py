@@ -33,7 +33,7 @@ class PiConfigTest(unittest.TestCase):
 
     def test_mcp_servers_match_without_credentials(self):
         cli = json.loads((PI / "agent" / "mcp.json").read_text(encoding="utf-8"))["mcpServers"]
-        shared = {"code-review-graph", "freehire"}
+        shared = {"code-review-graph", "freehire", "outlook"}
         self.assertTrue(shared <= set(cli))
         self.assertFalse(set(cli) - shared - {"radius"})
         if "radius" in cli:
@@ -49,6 +49,8 @@ class PiConfigTest(unittest.TestCase):
             self.assertNotIn("headers", config)
             self.assertNotIn("headers", app)
             self.assertEqual(config["exposure"], "deferred")
+        self.assertIn("--read-only", cli["outlook"]["args"])
+        self.assertEqual(cli["outlook"]["env"]["MS365_MCP_ALLOWED_SCOPES"], "User.Read Mail.Read Calendars.Read")
 
     def test_global_instructions_are_shared(self):
         self.assertFalse((PI / "agent" / "AGENTS.md").exists())

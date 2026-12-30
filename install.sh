@@ -1026,7 +1026,7 @@ step_symlink_configs() {
                 create_path_link "$pi_shared_agents" "$pi_dest" "pi-shared-agents" || return 1
             fi
         done
-        for pi_server in code-review-graph freehire; do
+        for pi_server in code-review-graph freehire outlook; do
             pi_source="$pi_root/servers/$pi_server.json"
             pi_dest="$HOME/.agents/servers/$pi_server.json"
             if path_exists "$pi_dest" && ! link_resolves_to "$pi_dest" "$pi_source"; then

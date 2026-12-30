@@ -900,7 +900,7 @@ def main [
                 $targets ++= (existing_targets [$item])
             }
         }
-        for server in ["code-review-graph" "freehire"] {
+        for server in ["code-review-graph" "freehire" "outlook"] {
             let src = ($pi_root | path join "servers" $"($server).json")
             let dest = ($agents_home | path join "servers" $"($server).json")
             if ($dest | path exists) and ((read_link_target $dest) != $src) {
